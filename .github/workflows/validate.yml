@@ -1,0 +1,33 @@
+name: Validate and package plugin
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: python -m unittest discover -s tests -v
+      - run: node --test tests/test_plugin_js.mjs
+      - name: Validate payload
+        run: python tools/validate_plugin.py --repository .
+      - name: Package exact tagged payload
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: python tools/validate_plugin.py --repository . --tag "$GITHUB_REF_NAME" --output dist
+      - name: Upload ZIP for a draft release (does not publish)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: plugin-release-assets
+          path: dist/*.crosspoint-plugin.zip
+          if-no-files-found: error

@@ -1,0 +1,19 @@
+{
+  "name": "crossnotes",
+  "title": "CrossNotes",
+  "description": "A note taking plugin for CrossPoint.",
+  "author": "Louis Loi",
+  "version": "0.2.0",
+  "mount": "settings",
+  "compatibility": {
+    "firmware_family": [
+      "crosspoint"
+    ],
+    "plugin_api_min": 1
+  },
+  "files": [
+    "manifest.json",
+    "plugin.js",
+    "README.md"
+  ]
+}
