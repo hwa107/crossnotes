@@ -3,31 +3,35 @@
 // User-facing messages are fixed friendly strings; error details are never shown.
 // Everything lives inside the callback, so nothing leaks into the WebUI's global scope.
 CrossPoint.registerPlugin(async (container, api) => {
-  // api.writeFile requests are small, so cap the UTF-8 text conservatively.
-  const MAX_BYTES = 24000;
+  // The reader shows the plugin's README.md as its page, so every save also copies the note there.
+  // The reader opens at most 16 KB, so a longer note is cut and ends with a notice. An empty note restores the usage text.
+  const README_DEFAULT = `CrossNotes
 
-  // Note settings. The note is saved as a plain-text file in the /Notes folder.
-  const NOTES_DIR = "/Notes";
-  const NOTES_FILE = "crossnotes.txt";
+A note-taking plugin for CrossPoint.
 
-  // Sleep image settings. The firmware shows /sleep.bmp (top of the SD card) ahead of the /sleep folder,
-  // so the note is always displayed and never rotated with other wallpapers.
-  const IMAGE_DIR = "/";
-  const IMAGE_FILE = "sleep.bmp";
+How to use
+- Open the reader's WebUI and find CrossNotes in the Plugins tab.
+- Scroll to the CrossNotes card, type your note, and press Save Note.
+- Your note is saved to /Notes/crossnotes.txt on the SD card.
+- A cover image is saved next to it as /Notes/crossnotes.png.
+- The plugin page on the reader shows your latest note. If the note is empty, it shows this text instead. A very long note is cut off there, but the saved file keeps everything.
 
-  // Supported screens (portrait size in pixels). To support another reader, add it here.
-  const IMAGE_SCREENS = {
-    x4: {
-      label: "X4",
-      width: 480,
-      height: 800
-    },
-    x3: {
-      label: "X3",
-      width: 528,
-      height: 792
-    }
-  };
+Sleep image (optional)
+- To also use the note as a sleep image, tick "Also save as a sleep image", choose your screen (X4 or X3), then press Save Note.
+- The note is drawn as a notebook page and saved to /sleep.bmp.
+- To show it, set Sleep Screen to Custom on the reader.
+- WARNING: this overwrites /sleep.bmp, so move your own sleep image into the /sleep folder before pressing Save Note.
+- Saving with the box unticked, or with an empty note, removes /sleep.bmp.
+
+Limits
+- One note file. Each save replaces the whole file.
+- A note longer than one screen is cut off with ... in the image.
+- Editing works from the browser WebUI only.
+- If your note exists but cannot be read, Save is turned off so an empty box cannot overwrite it.
+
+Privacy
+- Anyone who can open the reader's WebUI can read and change your note, so do not store secrets in it.
+`;
 
   const CSS = `
   .crossnotes-area {
@@ -115,11 +119,41 @@ CrossPoint.registerPlugin(async (container, api) => {
   }
 `;
 
+  // api.writeFile requests are small, so cap the UTF-8 text conservatively.
+  const MAX_BYTES = 24000;
+
+  // Note settings. The note is saved as a plain-text file in the /Notes folder.
+  const NOTES_DIR = "/Notes";
+  const NOTES_FILE = "crossnotes.txt";
+
+  // Sleep image settings. The firmware shows /sleep.bmp (top of the SD card) ahead of the /sleep folder,
+  // so the note is always displayed and never rotated with other wallpapers.
+  const IMAGE_DIR = "/";
+  const IMAGE_FILE = "sleep.bmp";
+
+  // Supported screens (portrait size in pixels). To support another reader, add it here.
+  const IMAGE_SCREENS = {
+    x4: {
+      label: "X4",
+      width: 480,
+      height: 800
+    },
+    x3: {
+      label: "X3",
+      width: 528,
+      height: 792
+    }
+  };
+
   const MARKERS = {
     success: "✓ ",
     error: "✗ ",
     info: ""
   };
+
+  // The book cover has the same name as the note, with a .png ending, so the reader shows it for the note.
+  // It is a PNG on purpose: the reader shrinks a PNG to a thumbnail, but shows a BMP cover at full size (too big).
+  const NOTES_COVER = NOTES_FILE.replace(/\.txt$/, ".png");
 
   // Built from the constants above only: no user data is ever placed into these radio buttons.
   // They start disabled, because the checkbox starts unchecked.
@@ -228,6 +262,55 @@ CrossPoint.registerPlugin(async (container, api) => {
   }
 
   // Today's date from this browser, for the page header.
+  // The README shown on the reader: the note itself, cut to fit the reader's limit, or the usage text when empty.
+  function readmeText(text) {
+    const notice = "\n\n... Note truncated due to size limit. The full note is in " + NOTES_DIR + "/" + NOTES_FILE + ".";
+
+    if (text.trim() === "") {
+      return README_DEFAULT;
+    }
+
+    if (byteLength(text) <= 15000) {
+      return text;
+    }
+
+    const room = 15000 - byteLength(notice);
+    let low = 0;
+    let high = text.length;
+
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+
+      if (byteLength(text.slice(0, middle)) <= room) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+
+    // Do not leave half of an emoji at the cut.
+    const last = text.charCodeAt(low - 1);
+
+    if (last >= 0xd800 && last <= 0xdbff) {
+      low -= 1;
+    }
+
+    return text.slice(0, low).trimEnd() + notice;
+  }
+
+  // Best effort: the note is already saved, so a failure here must not turn the save into an error.
+  async function syncReadme(text) {
+    if (!api.dir) {
+      return;
+    }
+
+    try {
+      await api.writeFile(api.dir + "/README.md", encodeBase64Utf8(readmeText(text)));
+    } catch (err) {
+      // Ignored on purpose.
+    }
+  }
+
   function todayText() {
     return new Date().toLocaleDateString(undefined, {
       weekday: "short",
@@ -278,6 +361,26 @@ CrossPoint.registerPlugin(async (container, api) => {
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
     ctx.fillText(todayText(), width - 24, 40);
+
+    // Header icon: a small notebook page (31x40px). It sits 2px above the date's centre to look level on the
+    // screen, and 12px from the left edge.
+    const iconLeft = 12;
+    const iconTop = 18;
+
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(iconLeft, iconTop, 31, 40);
+
+    ctx.fillStyle = "#555";
+    ctx.fillRect(iconLeft, iconTop, 31, 8);
+
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(iconLeft + 3, iconTop + 3, 11, 2);
+
+    ctx.fillStyle = "#aaa";
+    ctx.fillRect(iconLeft + 3, iconTop + 12, 24, 2);
+    ctx.fillRect(iconLeft + 3, iconTop + 17, 20, 2);
+    ctx.fillRect(iconLeft + 3, iconTop + 21, 23, 2);
+    ctx.fillRect(iconLeft + 3, iconTop + 26, 13, 2);
 
     // Footer: a 2px black rule with 40px below it, and the name in dark grey.
     ctx.fillStyle = "#000";
@@ -353,39 +456,96 @@ CrossPoint.registerPlugin(async (container, api) => {
     return bytes;
   }
 
-  function postImage(bytes) {
+  function postImage(blob, dir, file) {
     const form = new FormData();
 
-    form.append("file", new Blob([bytes], { type: "image/bmp" }), IMAGE_FILE);
+    form.append("file", blob, file);
 
-    return fetch("/upload?path=" + encodeURIComponent(IMAGE_DIR) + "&overwrite=1", {
+    return fetch("/upload?path=" + encodeURIComponent(dir) + "&overwrite=1", {
       method: "POST",
       body: form
     });
   }
 
-  // Removes /sleep.bmp if it exists. Returns "removed", "none" (nothing to remove) or "failed".
-  async function removeSleepImage() {
+  // True or false from the folder listing, or undefined when the listing cannot be read.
+  async function imageExists(dir, file) {
+    const listing = await fetch("/api/files?path=" + encodeURIComponent(dir));
+
+    if (!listing.ok) {
+      return undefined;
+    }
+
+    const entries = await listing.json();
+
+    return entries.some((entry) => !entry.isDirectory && entry.name.toLowerCase() === file);
+  }
+
+  // Removes an image file if it exists. Returns "removed", "none" (nothing to remove) or "failed".
+  async function removeImage(dir, file) {
     try {
-      const listing = await fetch("/api/files?path=" + encodeURIComponent(IMAGE_DIR));
-
-      if (listing.ok) {
-        const entries = await listing.json();
-        const found = entries.some((entry) => !entry.isDirectory && entry.name.toLowerCase() === IMAGE_FILE);
-
-        if (!found) {
-          return "none";
-        }
+      if ((await imageExists(dir, file)) === false) {
+        return "none";
       }
 
       const res = await fetch("/delete", {
         method: "POST",
-        body: new URLSearchParams({ path: IMAGE_DIR + IMAGE_FILE })
+        body: new URLSearchParams({ path: (dir === "/" ? "" : dir) + "/" + file })
       });
 
       return res.ok ? "removed" : "failed";
     } catch (err) {
       return "failed";
+    }
+  }
+
+  // Draws the book cover: the icon in the middle of a black page, with the name under it. Always 480x800 (3:5),
+  // the shape the reader uses for covers. Returns the canvas.
+  function drawCover() {
+    const canvas = document.createElement("canvas");
+
+    canvas.width = 480;
+    canvas.height = 800;
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 480, 800);
+
+    // The notebook page, 280x360px, centred on the screen width.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(100, 170, 280, 360);
+
+    ctx.fillStyle = "#555";
+    ctx.fillRect(100, 170, 280, 76);
+
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(132, 198, 96, 16);
+
+    ctx.fillStyle = "#aaa";
+    ctx.fillRect(132, 286, 216, 16);
+    ctx.fillRect(132, 330, 176, 16);
+    ctx.fillRect(132, 374, 200, 16);
+    ctx.fillRect(132, 418, 120, 16);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 56px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CrossNotes", 240, 620);
+
+    return canvas;
+  }
+
+  // The cover never changes, so it is only made when it is missing. Best effort: the note is already saved, so a failure here is ignored.
+  async function createCover() {
+    try {
+      if ((await imageExists(NOTES_DIR, NOTES_COVER)) !== true) {
+        const png = await new Promise((resolve) => drawCover().toBlob(resolve, "image/png"));
+
+        await postImage(png, NOTES_DIR, NOTES_COVER);
+      }
+    } catch (err) {
+      // Ignored on purpose.
     }
   }
 
@@ -400,7 +560,7 @@ CrossPoint.registerPlugin(async (container, api) => {
 
     try {
       const { pixels, truncated } = drawNote(text, screen.width, screen.height);
-      const uploaded = (await postImage(encodeBmp2(pixels, screen.width, screen.height))).ok;
+      const uploaded = (await postImage(new Blob([encodeBmp2(pixels, screen.width, screen.height)], { type: "image/bmp" }), IMAGE_DIR, IMAGE_FILE)).ok;
 
       return { state: uploaded ? "saved" : "failed", truncated };
     } catch (err) {
@@ -420,8 +580,15 @@ CrossPoint.registerPlugin(async (container, api) => {
         area.value = saved;
         show("success", "Note loaded successfully.");
       }
+
+      // A plugin update or reinstall may have reset the README, so put the note back.
+      await syncReadme(area.value);
     } else if (res.status === 404) {
       show("info", "No saved note yet. Type something and save it.");
+      await syncReadme("");
+
+      // The note is gone, so its cover goes too.
+      await removeImage(NOTES_DIR, NOTES_COVER);
     } else {
       // A real failure: do not let an empty box overwrite an unreadable note.
       save.disabled = true;
@@ -461,6 +628,9 @@ CrossPoint.registerPlugin(async (container, api) => {
         return;
       }
 
+      await syncReadme(text);
+      await createCover();
+
       if (makeImage.checked && !empty) {
         const image = await createSleepImage(text);
 
@@ -476,7 +646,7 @@ CrossPoint.registerPlugin(async (container, api) => {
       }
 
       // No image wanted (box unticked or empty note): remove any old /sleep.bmp.
-      const removed = await removeSleepImage();
+      const removed = await removeImage(IMAGE_DIR, IMAGE_FILE);
 
       if (removed === "removed") {
         show("success", "Note saved. Sleep image removed.");

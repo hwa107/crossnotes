@@ -62,6 +62,7 @@ async function boot({ fetchImpl, writeImpl, document }) {
 
   const api = {
     name: "crossnotes",
+    dir: "/.crosspoint/plugins/crossnotes",
     writeFile: async (p, b64) => {
       calls.push([p, b64]);
       return writeImpl(p, b64);
@@ -92,13 +93,16 @@ async function boot({ fetchImpl, writeImpl, document }) {
   vm.runInNewContext(SRC, ctx);
   await cb(container, api);
 
+  // Writes made while loading (the README sync) are kept apart, so save tests only see their own writes.
+  const loadCalls = calls.splice(0);
+
   const area = container.els[".crossnotes-area"];
   const makeImage = container.els[".crossnotes-image"];
   const screens = { x4: container.radios[0], x3: container.radios[1] };
   const save = container.els[".crossnotes-btn"];
   const status = container.els[".crossnotes-status"];
 
-  return { container, area, makeImage, screens, save, status, calls, timers };
+  return { container, area, makeImage, screens, save, status, calls, loadCalls, timers };
 }
 
 const ok = async () => ({ ok: true });
@@ -189,7 +193,7 @@ test("save writes UTF-8 base64 to the fixed path and success message stays", asy
   area.value = "café ✓";
   await save.onclick();
 
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.equal(calls[0][0], "/Notes/crossnotes.txt");
   assert.equal(Buffer.from(calls[0][1], "base64").toString("utf8"), "café ✓");
   assert.match(status.textContent, /Note saved successfully/);
@@ -274,19 +278,34 @@ test("plugin.js builds its UI from HTML, using createElement only for the offscr
 // ---- Sleep image ----
 
 // Fake canvas: 10px per character, white page whose first four pixels are the four tones.
-// "drawn" holds the note text lines only (26px font); "texts" and "rects" hold everything.
+// "drawn" holds the note text lines only (26px font); "texts" and "rects" hold everything on the sleep image.
+// Every save draws the book cover first, so the first canvas is recorded apart in "cover".
 function makeCanvasDocument() {
   const drawn = [];
   const texts = [];
   const rects = [];
+  const cover = { rects: [], texts: [] };
+  let made = 0;
 
   const document = {
     createElement(tag) {
       assert.equal(tag, "canvas");
 
+      const isCover = made === 0;
+      const outRects = isCover ? cover.rects : rects;
+      const outTexts = isCover ? cover.texts : texts;
+
+      made += 1;
+
       const canvas = {
         width: 0,
         height: 0,
+        // A stand-in PNG: the real signature, then the canvas size and the requested type.
+        toBlob(callback, type) {
+          const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+          callback(new Blob([new Uint8Array(signature), canvas.width + "x" + canvas.height], { type }));
+        },
         getContext() {
           const ctx = {
             fillStyle: "",
@@ -294,12 +313,12 @@ function makeCanvasDocument() {
             textAlign: "",
             textBaseline: "",
             fillRect(x, y, w, h) {
-              rects.push({ x, y, w, h, color: ctx.fillStyle });
+              outRects.push({ x, y, w, h, color: ctx.fillStyle });
             },
             fillText(text, x, y) {
-              texts.push({ text, x, y, font: ctx.font, color: ctx.fillStyle, align: ctx.textAlign });
+              outTexts.push({ text, x, y, font: ctx.font, color: ctx.fillStyle, align: ctx.textAlign });
 
-              if (ctx.font.startsWith("26px")) {
+              if (!isCover && ctx.font.startsWith("26px")) {
                 drawn.push(text);
               }
             },
@@ -325,15 +344,28 @@ function makeCanvasDocument() {
     },
   };
 
-  return { document, drawn, texts, rects };
+  return { document, drawn, texts, rects, cover };
 }
 
 // Routing fetch: records every request and answers by URL.
-function makeFetch({ note = 404, noteText = "", uploads = [true], files = [], filesOk = true, deleteOk = true } = {}) {
+// Requests about the book cover (in /Notes, named like the note) are kept apart in "coverRequests".
+function makeFetch({ note = 404, noteText = "", uploads = [true], files = [], filesOk = true, deleteOk = true, coverOk = true, coverExists = false, coverListingOk = true } = {}) {
   const requests = [];
+  const coverRequests = [];
   let uploadIndex = 0;
 
   const fetchImpl = async (url, options = {}) => {
+    const isCover =
+      url.startsWith("/upload?path=%2FNotes") ||
+      url.startsWith("/api/files?path=%2FNotes") ||
+      (url === "/delete" && String(options.body).includes("%2FNotes%2Fcrossnotes.png"));
+
+    if (isCover) {
+      coverRequests.push({ url, options });
+
+      return url === "/delete" || url.startsWith("/upload") ? { ok: coverOk } : { ok: coverListingOk, json: async () => (coverExists ? [{ name: "crossnotes.png", isDirectory: false }] : []) };
+    }
+
     requests.push({ url, options });
 
     if (url.startsWith("/download")) {
@@ -359,12 +391,12 @@ function makeFetch({ note = 404, noteText = "", uploads = [true], files = [], fi
     throw new Error("unexpected request " + url);
   };
 
-  return { fetchImpl, requests };
+  return { fetchImpl, requests, coverRequests };
 }
 
 async function saveWithImage(fetchOptions, text = "hello", writeImpl = ok, screenId = "x4") {
-  const { document, drawn, texts, rects } = makeCanvasDocument();
-  const { fetchImpl, requests } = makeFetch(fetchOptions);
+  const { document, drawn, texts, rects, cover } = makeCanvasDocument();
+  const { fetchImpl, requests, coverRequests } = makeFetch(fetchOptions);
   const booted = await boot({ fetchImpl, writeImpl, document });
 
   booted.makeImage.checked = true;
@@ -377,7 +409,7 @@ async function saveWithImage(fetchOptions, text = "hello", writeImpl = ok, scree
   booted.area.value = text;
   await booted.save.onclick();
 
-  return { ...booted, requests, drawn, texts, rects };
+  return { ...booted, requests, coverRequests, drawn, texts, rects, cover };
 }
 
 test("checkbox is unchecked by default and no image work happens without it", async () => {
@@ -471,7 +503,7 @@ test("a failed upload is not retried and no folder is created", async () => {
 test("image failure after a saved note is reported honestly and button re-enabled", async () => {
   const { save, status, calls } = await saveWithImage({ uploads: [false] });
 
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.match(status.className, /crossnotes-error/);
   assert.match(status.textContent, /Note saved, but the image failed/);
   assert.doesNotMatch(status.textContent, /Error|stack/);
@@ -680,10 +712,33 @@ test("header is a black band, the footer has a black rule, and the body has no l
   const drawnRects = rects.filter((r) => !(r.x === 0 && r.y === 0 && r.w === 480 && r.h === 800));
 
   assert.equal(rects[0].color, "#fff");
-  assert.equal(drawnRects.length, 2);
-
   assert.deepEqual(drawnRects[0], { x: 0, y: 0, w: 480, h: 64, color: "#000" });
-  assert.deepEqual(drawnRects[1], { x: 24, y: 760, w: 432, h: 2, color: "#000" });
+  assert.deepEqual(drawnRects.at(-1), { x: 24, y: 760, w: 432, h: 2, color: "#000" });
+  assert.equal(drawnRects.filter((r) => r.color === "#000").length, 2);
+});
+
+test("the header icon sits 2px above the date's centre and 12px from the left edge, on both screens", async () => {
+  for (const id of ["x4", "x3"]) {
+    const { rects, texts } = await saveWithImage({}, "hello", ok, id);
+    const page = rects.find((r) => r.w === 31 && r.h === 40);
+    const date = texts.find((t) => t.font.startsWith("22px"));
+
+    assert.equal(page.y + page.h / 2, date.y - 2, id + " icon centre is 2px above the date centre");
+    assert.equal(page.x, 12, id + " left margin");
+    assert.equal(page.color, "#fff");
+  }
+});
+
+test("the header icon uses only the four grey tones and stays inside the page", async () => {
+  const { rects } = await saveWithImage();
+  const icon = rects.filter((r) => r.x >= 12 && r.x < 43 && r.y < 64);
+
+  assert.equal(icon.length, 7);
+
+  for (const r of icon) {
+    assert.ok(["#fff", "#555", "#aaa"].includes(r.color), r.color);
+    assert.ok(r.x >= 12 && r.x + r.w <= 43 && r.y >= 18 && r.y + r.h <= 58);
+  }
 });
 
 test("the note text starts below the header and stays above the footer", async () => {
@@ -702,7 +757,7 @@ test("the note text starts below the header and stays above the footer", async (
 
 test("every image setting constant is prefixed with IMAGE_", () => {
   const constants = [...SRC.matchAll(/^  const ([A-Z][A-Z0-9_]+) =/gm)].map((m) => m[1]);
-  const notImage = ["NOTES_DIR", "NOTES_FILE", "MAX_BYTES", "CSS", "MARKERS", "SCREEN_RADIOS"];
+  const notImage = ["NOTES_DIR", "NOTES_FILE", "NOTES_COVER", "MAX_BYTES", "CSS", "MARKERS", "SCREEN_RADIOS", "README_DEFAULT"];
 
   assert.ok(constants.length >= 5, "expected to find the plugin constants");
 
@@ -780,7 +835,7 @@ test("if the listing fails the delete is still tried, and success is reported", 
 test("a failed removal is reported in plain words after the note is saved", async () => {
   const { calls, status, save } = await saveWithoutImage({ files: [SLEEP_FILE], deleteOk: false });
 
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.match(status.className, /crossnotes-error/);
   assert.equal(status.textContent, "✗ Note saved, but couldn't remove the sleep image.");
   assert.equal(save.disabled, false);
@@ -789,14 +844,14 @@ test("a failed removal is reported in plain words after the note is saved", asyn
 test("an empty note is saved as one new line, because an empty file cannot be written", async () => {
   const { calls } = await saveWithoutImage({}, "   \n  ");
 
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.equal(Buffer.from(calls[0][1], "base64").toString("utf8"), "\n");
 });
 
 test("an empty note with the box ticked makes no image, needs no screen choice, and removes /sleep.bmp", async () => {
   const { calls, requests, status } = await saveWithImage({ files: [SLEEP_FILE] }, "  ", ok, null);
 
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
   assert.equal(requests.some((r) => r.url === "/delete"), true);
   assert.equal(status.textContent, "✓ Note saved. Sleep image removed.");
@@ -839,4 +894,228 @@ test("a warning under the checkbox row: the overwrite in red, then the removal a
   assert.doesNotMatch(html, /\.crossnotes-warn \{[^}]*font-weight/);
   assert.ok(html.indexOf("crossnotes-image") < html.indexOf('<p class="crossnotes-hint">'));
   assert.ok(html.indexOf('<p class="crossnotes-hint">') < html.indexOf('<button class="crossnotes-btn">'));
+});
+
+const README_PATH = "/.crosspoint/plugins/crossnotes/README.md";
+
+function readmeWrites(calls) {
+  return calls.filter(([p]) => p === README_PATH).map(([, b64]) => Buffer.from(b64, "base64").toString("utf8"));
+}
+
+test("saving also writes the note itself to the plugin README, with no header", async () => {
+  const { fetchImpl } = makeFetch({ files: [] });
+  const { area, save, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  area.value = "buy milk\n- eggs";
+  await save.onclick();
+
+  assert.deepEqual(readmeWrites(calls), ["buy milk\n- eggs"]);
+});
+
+test("an empty note puts the usage text back into the README", async () => {
+  const { fetchImpl } = makeFetch({ files: [] });
+  const { area, save, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  area.value = "   ";
+  await save.onclick();
+
+  assert.deepEqual(readmeWrites(calls), [fs.readFileSync("crossnotes.crosspoint-plugin/README.md", "utf8")]);
+});
+
+test("a long note gets a README copy under 16 KB that ends with the notice", async () => {
+  const { fetchImpl } = makeFetch({ files: [] });
+  const { area, save, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  area.value = "word ".repeat(4500);
+  await save.onclick();
+
+  const [copy] = readmeWrites(calls);
+
+  assert.ok(Buffer.byteLength(copy) <= 15000);
+  assert.ok(copy.endsWith("... Note truncated due to size limit. The full note is in /Notes/crossnotes.txt."));
+  assert.ok(copy.startsWith("word word"));
+  assert.ok(calls.some(([p, b64]) => p === "/Notes/crossnotes.txt" && Buffer.from(b64, "base64").toString("utf8") === area.value));
+});
+
+test("the README cut never splits an emoji", async () => {
+  const { fetchImpl } = makeFetch({ files: [] });
+  const { area, save, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  area.value = "\u{1F600}".repeat(5000);
+  await save.onclick();
+
+  const [copy] = readmeWrites(calls);
+
+  assert.ok(!copy.includes("\uFFFD"));
+  assert.ok(Buffer.byteLength(copy) <= 15000);
+});
+
+test("a failed README write does not turn a good save into an error", async () => {
+  const { fetchImpl } = makeFetch({ files: [] });
+  const writeImpl = async (p) => {
+    if (p === README_PATH) {
+      throw new Error("boom");
+    }
+
+    return { ok: true };
+  };
+  const { area, save, status } = await boot({ fetchImpl, writeImpl, document: {} });
+
+  area.value = "hello";
+  await save.onclick();
+
+  assert.equal(status.textContent, "✓ Note saved successfully.");
+});
+
+test("the usage text embedded in the plugin matches README.md", async () => {
+  const { fetchImpl } = makeFetch({ files: [] });
+  const { area, save, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  area.value = "";
+  await save.onclick();
+
+  assert.equal(readmeWrites(calls)[0], fs.readFileSync("crossnotes.crosspoint-plugin/README.md", "utf8"));
+});
+
+test("loading a saved note puts it back into the README", async () => {
+  const { fetchImpl } = makeFetch({ note: 200, noteText: "from the card" });
+  const { loadCalls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  assert.deepEqual(readmeWrites(loadCalls), ["from the card"]);
+});
+
+test("loading with no saved note puts the usage text into the README", async () => {
+  const { fetchImpl } = makeFetch({ note: 404 });
+  const { loadCalls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  assert.deepEqual(readmeWrites(loadCalls), [fs.readFileSync("crossnotes.crosspoint-plugin/README.md", "utf8")]);
+});
+
+test("a note that cannot be loaded leaves the README alone", async () => {
+  const { fetchImpl } = makeFetch({ note: 500 });
+  const { loadCalls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  assert.equal(loadCalls.length, 0);
+});
+
+// Book cover: a picture named like the note, so the reader shows it on the bookshelf.
+async function saveNote(fetchOptions, text = "hello", writeImpl = ok) {
+  const { document, cover } = makeCanvasDocument();
+  const { fetchImpl, requests, coverRequests } = makeFetch(fetchOptions);
+  const booted = await boot({ fetchImpl, writeImpl, document });
+
+  booted.area.value = text;
+  await booted.save.onclick();
+
+  return { ...booted, requests, coverRequests, cover };
+}
+
+test("every save uploads a 480 x 800 PNG cover to /Notes, named like the note", async () => {
+  const { coverRequests, requests } = await saveNote();
+  const upload = coverRequests.find((r) => r.url.startsWith("/upload"));
+
+  assert.equal(upload.url, "/upload?path=%2FNotes&overwrite=1");
+
+  const file = upload.options.body.get("file");
+
+  assert.equal(file.name, "crossnotes.png");
+  assert.equal(file.type, "image/png");
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+
+  assert.deepEqual(Array.from(bytes.slice(0, 8)), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.equal(new TextDecoder().decode(bytes.slice(8)), "480x800");
+  assert.equal(requests.some((r) => r.url.startsWith("/upload")), false, "no sleep image without the box");
+});
+
+test("the cover is made even when the note is empty, because the note file still exists", async () => {
+  const { coverRequests } = await saveNote({}, "");
+
+  assert.equal(coverRequests.some((r) => r.url.startsWith("/upload")), true);
+});
+
+test("the cover is the icon page in the middle of black, with CrossNotes centred under it", async () => {
+  const { cover } = await saveNote();
+
+  assert.deepEqual(cover.rects[0], { x: 0, y: 0, w: 480, h: 800, color: "#000" });
+
+  const page = cover.rects.find((r) => r.w === 280 && r.h === 360);
+
+  assert.equal(page.x, (480 - 280) / 2);
+  assert.equal(page.color, "#fff");
+
+  const title = cover.texts.find((t) => t.text === "CrossNotes");
+
+  assert.equal(title.align, "center");
+  assert.equal(title.x, 240);
+  assert.equal(title.color, "#fff");
+  assert.ok(title.y > page.y + page.h, "the name sits under the page");
+
+  for (const r of cover.rects) {
+    assert.ok(["#000", "#fff", "#555", "#aaa"].includes(r.color), r.color);
+  }
+});
+
+test("a failed cover upload does not turn a good save into an error", async () => {
+  const { status } = await saveNote({ coverOk: false });
+
+  assert.equal(status.textContent, "✓ Note saved successfully.");
+});
+
+test("a note that is missing on load has its cover removed", async () => {
+  const { fetchImpl, coverRequests } = makeFetch({ note: 404, coverExists: true });
+
+  await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  const del = coverRequests.find((r) => r.url === "/delete");
+
+  assert.equal(new URLSearchParams(String(del.options.body)).get("path"), "/Notes/crossnotes.png");
+});
+
+test("a note that loads fine leaves its cover alone", async () => {
+  const { fetchImpl, coverRequests } = makeFetch({ note: 200, noteText: "hi" });
+
+  await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  assert.equal(coverRequests.length, 0);
+});
+
+test("a note that cannot be read leaves its cover alone", async () => {
+  const { fetchImpl, coverRequests } = makeFetch({ note: 500 });
+
+  await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  assert.equal(coverRequests.length, 0);
+});
+
+test("if the note itself fails to save, no cover is made", async () => {
+  const { coverRequests } = await saveNote({}, "hello", async () => ({ ok: false }));
+
+  assert.equal(coverRequests.some((r) => r.url.startsWith("/upload")), false);
+});
+
+test("an existing cover is not made again", async () => {
+  const { coverRequests } = await saveNote({ coverExists: true });
+
+  assert.equal(coverRequests.some((r) => r.url.startsWith("/upload")), false);
+});
+
+test("a missing cover is made once", async () => {
+  const { coverRequests } = await saveNote({ coverExists: false });
+
+  assert.equal(coverRequests.filter((r) => r.url.startsWith("/upload")).length, 1);
+});
+
+test("a missing note leaves no cover to remove when none exists", async () => {
+  const { fetchImpl, coverRequests } = makeFetch({ note: 404, coverExists: false });
+
+  await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+  assert.equal(coverRequests.some((r) => r.url === "/delete"), false);
+});
+
+test("if the cover listing cannot be read, the cover is made anyway", async () => {
+  const { coverRequests } = await saveNote({ coverListingOk: false });
+
+  assert.equal(coverRequests.filter((r) => r.url.startsWith("/upload")).length, 1);
 });

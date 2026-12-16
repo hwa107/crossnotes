@@ -1,38 +1,26 @@
 CrossNotes
 
-A note taking plugin for CrossPoint.
+A note-taking plugin for CrossPoint.
 
 How to use
-- Open the reader's WebUI and find CrossNotes.
-- Type your note and press Save Note.
+- Open the reader's WebUI and find CrossNotes in the Plugins tab.
+- Scroll to the CrossNotes card, type your note, and press Save Note.
 - Your note is saved to /Notes/crossnotes.txt on the SD card.
-- It loads again the next time you open the plugin.
+- A cover image is saved next to it as /Notes/crossnotes.png.
+- The plugin page on the reader shows your latest note. If the note is empty, it shows this text instead. A very long note is cut off there, but the saved file keeps everything.
 
 Sleep image (optional)
-- Tick "Also save as a sleep image" before pressing Save Note.
-- The note is also drawn as a notebook page and saved to /sleep.bmp.
-- The reader shows /sleep.bmp before the /sleep folder, so your note is always shown and never rotated.
-- WARNING: this overwrites /sleep.bmp. Move your own sleep image into the /sleep folder first.
+- To also use the note as a sleep image, tick "Also save as a sleep image", choose your screen (X4 or X3), then press Save Note.
+- The note is drawn as a notebook page and saved to /sleep.bmp.
+- To show it, set Sleep Screen to Custom on the reader.
+- WARNING: this overwrites /sleep.bmp, so move your own sleep image into the /sleep folder before pressing Save Note.
 - Saving with the box unticked, or with an empty note, removes /sleep.bmp.
-- The page has today's date at the top, your text in the middle, and CrossNotes at the bottom.
-- It uses four grey tones for smooth text.
-- It is never created automatically. Only when the box is ticked.
-- To see it, set Sleep Screen to Custom on the reader.
-- A note longer than one screen is cut off with ... in the image. The text file keeps everything.
-- Choose your reader next to "Screen for:" so the picture matches its screen: X4 (480 x 800) or X3 (528 x 792).
-- The Screen choice is only available when the box is ticked, and you must pick one.
 
 Limits
 - One note file. Each save replaces the whole file.
-- About 24000 bytes of text.
+- A note longer than one screen is cut off with ... in the image.
 - Editing works from the browser WebUI only.
+- If your note exists but cannot be read, Save is turned off so an empty box cannot overwrite it.
 
-If your note exists but cannot be read, Save is turned off so it is not overwritten by an empty box.
-
-Privacy and security
-- No outside network requests and no stored passwords.
-- The image is made in your browser and sent to the reader.
-- Anyone who can open the reader's WebUI can read and change your note. Do not store secrets in it.
-- The note is outside the plugin folder, so updating or removing the plugin does not delete it.
-
-Requires CrossPoint firmware with plugin API 1 or newer.
+Privacy
+- Anyone who can open the reader's WebUI can read and change your note, so do not store secrets in it.
