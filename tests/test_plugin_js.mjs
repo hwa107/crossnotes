@@ -54,7 +54,7 @@ function makeContainer() {
   };
 }
 
-async function boot({ fetchImpl, writeImpl, document }) {
+async function boot({ fetchImpl, writeImpl, document, failImages = [] }) {
   let cb;
   const container = makeContainer();
   const calls = [];
@@ -63,13 +63,26 @@ async function boot({ fetchImpl, writeImpl, document }) {
   const api = {
     name: "crossnotes",
     dir: "/.crosspoint/plugins/crossnotes",
+    pluginFile: (file) => "/plugin?name=crossnotes&file=" + encodeURIComponent(file),
     writeFile: async (p, b64) => {
       calls.push([p, b64]);
       return writeImpl(p, b64);
     },
   };
 
+  // A stand-in for the browser's Image: loads (or fails) a moment after src is set.
+  class FakeImage {
+    set src(value) {
+      this.url = value;
+
+      const failed = failImages.some((file) => value.endsWith("file=" + encodeURIComponent(file)));
+
+      queueMicrotask(() => (failed ? this.onerror() : this.onload()));
+    }
+  }
+
   const ctx = {
+    Image: FakeImage,
     CrossPoint: {
       registerPlugin: (f) => {
         cb = f;
@@ -284,7 +297,8 @@ function makeCanvasDocument() {
   const drawn = [];
   const texts = [];
   const rects = [];
-  const cover = { rects: [], texts: [] };
+  const cover = { rects: [], texts: [], images: [] };
+  const images = [];
   let made = 0;
 
   const document = {
@@ -294,18 +308,13 @@ function makeCanvasDocument() {
       const isCover = made === 0;
       const outRects = isCover ? cover.rects : rects;
       const outTexts = isCover ? cover.texts : texts;
+      const outImages = isCover ? cover.images : images;
 
       made += 1;
 
       const canvas = {
         width: 0,
         height: 0,
-        // A stand-in PNG: the real signature, then the canvas size and the requested type.
-        toBlob(callback, type) {
-          const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-
-          callback(new Blob([new Uint8Array(signature), canvas.width + "x" + canvas.height], { type }));
-        },
         getContext() {
           const ctx = {
             fillStyle: "",
@@ -314,6 +323,9 @@ function makeCanvasDocument() {
             textBaseline: "",
             fillRect(x, y, w, h) {
               outRects.push({ x, y, w, h, color: ctx.fillStyle });
+            },
+            drawImage(img, x, y, w, h) {
+              outImages.push({ url: img.url, x, y, w, h });
             },
             fillText(text, x, y) {
               outTexts.push({ text, x, y, font: ctx.font, color: ctx.fillStyle, align: ctx.textAlign });
@@ -344,7 +356,7 @@ function makeCanvasDocument() {
     },
   };
 
-  return { document, drawn, texts, rects, cover };
+  return { document, drawn, texts, rects, images, cover };
 }
 
 // Routing fetch: records every request and answers by URL.
@@ -358,12 +370,12 @@ function makeFetch({ note = 404, noteText = "", uploads = [true], files = [], fi
     const isCover =
       url.startsWith("/upload?path=%2FNotes") ||
       url.startsWith("/api/files?path=%2FNotes") ||
-      (url === "/delete" && String(options.body).includes("%2FNotes%2Fcrossnotes.png"));
+      (url === "/delete" && String(options.body).includes("%2FNotes%2Fcrossnotes.bmp"));
 
     if (isCover) {
       coverRequests.push({ url, options });
 
-      return url === "/delete" || url.startsWith("/upload") ? { ok: coverOk } : { ok: coverListingOk, json: async () => (coverExists ? [{ name: "crossnotes.png", isDirectory: false }] : []) };
+      return url === "/delete" || url.startsWith("/upload") ? { ok: coverOk } : { ok: coverListingOk, json: async () => (coverExists ? [{ name: "crossnotes.bmp", isDirectory: false }] : []) };
     }
 
     requests.push({ url, options });
@@ -395,9 +407,9 @@ function makeFetch({ note = 404, noteText = "", uploads = [true], files = [], fi
 }
 
 async function saveWithImage(fetchOptions, text = "hello", writeImpl = ok, screenId = "x4") {
-  const { document, drawn, texts, rects, cover } = makeCanvasDocument();
+  const { document, drawn, texts, rects, images, cover } = makeCanvasDocument();
   const { fetchImpl, requests, coverRequests } = makeFetch(fetchOptions);
-  const booted = await boot({ fetchImpl, writeImpl, document });
+  const booted = await boot({ fetchImpl, writeImpl, document, failImages: (fetchOptions || {}).failImages });
 
   booted.makeImage.checked = true;
   booted.makeImage.onchange();
@@ -409,7 +421,7 @@ async function saveWithImage(fetchOptions, text = "hello", writeImpl = ok, scree
   booted.area.value = text;
   await booted.save.onclick();
 
-  return { ...booted, requests, coverRequests, drawn, texts, rects, cover };
+  return { ...booted, requests, coverRequests, drawn, texts, rects, images, cover };
 }
 
 test("checkbox is unchecked by default and no image work happens without it", async () => {
@@ -717,28 +729,24 @@ test("header is a black band, the footer has a black rule, and the body has no l
   assert.equal(drawnRects.filter((r) => r.color === "#000").length, 2);
 });
 
-test("the header icon sits 2px above the date's centre and 12px from the left edge, on both screens", async () => {
+test("the header icon is icon.svg, drawn 12px from the left and 2px above the date's centre, on both screens", async () => {
   for (const id of ["x4", "x3"]) {
-    const { rects, texts } = await saveWithImage({}, "hello", ok, id);
-    const page = rects.find((r) => r.w === 31 && r.h === 40);
+    const { images, texts } = await saveWithImage({}, "hello", ok, id);
     const date = texts.find((t) => t.font.startsWith("22px"));
 
-    assert.equal(page.y + page.h / 2, date.y - 2, id + " icon centre is 2px above the date centre");
-    assert.equal(page.x, 12, id + " left margin");
-    assert.equal(page.color, "#fff");
+    assert.equal(images.length, 1, id);
+    assert.ok(images[0].url.endsWith("file=" + encodeURIComponent("icon.svg")), id + " uses the shipped svg");
+    assert.deepEqual([images[0].x, images[0].w, images[0].h], [12, 31, 40], id + " left margin and size");
+    assert.equal(images[0].y + images[0].h / 2, date.y - 2, id + " icon centre is 2px above the date centre");
   }
 });
 
-test("the header icon uses only the four grey tones and stays inside the page", async () => {
-  const { rects } = await saveWithImage();
-  const icon = rects.filter((r) => r.x >= 12 && r.x < 43 && r.y < 64);
+test("if icon.svg cannot be loaded, the sleep image is still made, just without the icon", async () => {
+  const { images, requests, status } = await saveWithImage({ failImages: ["icon.svg"] });
 
-  assert.equal(icon.length, 7);
-
-  for (const r of icon) {
-    assert.ok(["#fff", "#555", "#aaa"].includes(r.color), r.color);
-    assert.ok(r.x >= 12 && r.x + r.w <= 43 && r.y >= 18 && r.y + r.h <= 58);
-  }
+  assert.equal(images.length, 0);
+  assert.equal(requests.some((r) => r.url.startsWith("/upload")), true);
+  assert.equal(status.textContent, "✓ Note and image saved successfully.");
 });
 
 test("the note text starts below the header and stays above the footer", async () => {
@@ -1002,7 +1010,7 @@ test("a note that cannot be loaded leaves the README alone", async () => {
 async function saveNote(fetchOptions, text = "hello", writeImpl = ok) {
   const { document, cover } = makeCanvasDocument();
   const { fetchImpl, requests, coverRequests } = makeFetch(fetchOptions);
-  const booted = await boot({ fetchImpl, writeImpl, document });
+  const booted = await boot({ fetchImpl, writeImpl, document, failImages: (fetchOptions || {}).failImages });
 
   booted.area.value = text;
   await booted.save.onclick();
@@ -1010,7 +1018,7 @@ async function saveNote(fetchOptions, text = "hello", writeImpl = ok) {
   return { ...booted, requests, coverRequests, cover };
 }
 
-test("every save uploads a 480 x 800 PNG cover to /Notes, named like the note", async () => {
+test("every save uploads a 120 x 200 1-bit BMP cover to /Notes, named like the note", async () => {
   const { coverRequests, requests } = await saveNote();
   const upload = coverRequests.find((r) => r.url.startsWith("/upload"));
 
@@ -1018,14 +1026,27 @@ test("every save uploads a 480 x 800 PNG cover to /Notes, named like the note", 
 
   const file = upload.options.body.get("file");
 
-  assert.equal(file.name, "crossnotes.png");
-  assert.equal(file.type, "image/png");
+  assert.equal(file.name, "crossnotes.bmp");
+  assert.equal(file.type, "image/bmp");
 
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(bytes.buffer);
 
-  assert.deepEqual(Array.from(bytes.slice(0, 8)), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  assert.equal(new TextDecoder().decode(bytes.slice(8)), "480x800");
+  assert.equal(String.fromCharCode(bytes[0], bytes[1]), "BM");
+  assert.equal(view.getUint32(2, true), bytes.length);
+  assert.equal(view.getUint32(10, true), 62);
+  assert.equal(view.getInt32(18, true), 120);
+  assert.equal(view.getInt32(22, true), 200);
+  assert.equal(view.getUint16(28, true), 1);
+  assert.equal(view.getUint32(30, true), 0);
+  assert.equal(view.getUint32(46, true), 2);
+  assert.deepEqual(Array.from(bytes.slice(54, 62)), [0, 0, 0, 0, 255, 255, 255, 0], "palette: black, white");
+  assert.equal(bytes.length, 62 + 16 * 200);
   assert.equal(requests.some((r) => r.url.startsWith("/upload")), false, "no sleep image without the box");
+
+  // The test canvas starts with tones 0, 85, 170 and 255. Rows are stored bottom-up, so the first row is last:
+  // the two dark pixels become 0, the two light ones 1, and the rest of the byte is white.
+  assert.equal(bytes[62 + 16 * 199], 0b00111111);
 });
 
 test("the cover is made even when the note is empty, because the note file still exists", async () => {
@@ -1034,26 +1055,53 @@ test("the cover is made even when the note is empty, because the note file still
   assert.equal(coverRequests.some((r) => r.url.startsWith("/upload")), true);
 });
 
-test("the cover is the icon page in the middle of black, with CrossNotes centred under it", async () => {
+test("the cover is cover.svg, drawn across the whole 120 x 200 canvas", async () => {
   const { cover } = await saveNote();
 
-  assert.deepEqual(cover.rects[0], { x: 0, y: 0, w: 480, h: 800, color: "#000" });
+  assert.equal(cover.images.length, 1);
+  assert.ok(cover.images[0].url.endsWith("file=" + encodeURIComponent("cover.svg")));
+  assert.deepEqual([cover.images[0].x, cover.images[0].y, cover.images[0].w, cover.images[0].h], [0, 0, 120, 200]);
+  assert.equal(cover.rects.length, 0, "no shapes are drawn in code");
+  assert.equal(cover.texts.length, 0, "no text is drawn in code");
+});
 
-  const page = cover.rects.find((r) => r.w === 280 && r.h === 360);
+test("if cover.svg cannot be loaded, no cover is made and the save still succeeds", async () => {
+  const { coverRequests, status } = await saveNote({ failImages: ["cover.svg"] });
 
-  assert.equal(page.x, (480 - 280) / 2);
-  assert.equal(page.color, "#fff");
+  assert.equal(coverRequests.some((r) => r.url.startsWith("/upload")), false);
+  assert.equal(status.textContent, "✓ Note saved successfully.");
+});
 
-  const title = cover.texts.find((t) => t.text === "CrossNotes");
+test("the shipped svg files have the right sizes and colours, and the cover says CrossNotes", () => {
+  const read = (name) => fs.readFileSync("crossnotes.crosspoint-plugin/" + name, "utf8");
+  const greys = ["#000000", "#555555", "#aaaaaa", "#ffffff"];
+  const blackAndWhite = ["#000000", "#ffffff"];
 
-  assert.equal(title.align, "center");
-  assert.equal(title.x, 240);
-  assert.equal(title.color, "#fff");
-  assert.ok(title.y > page.y + page.h, "the name sits under the page");
+  // The icon may use the four greys of the 2-bit sleep image. The cover becomes a 1-bit BMP, so it is black and white only.
+  for (const [name, width, height, allowed] of [["icon.svg", 31, 40, greys], ["cover.svg", 120, 200, blackAndWhite]]) {
+    const svg = read(name);
 
-  for (const r of cover.rects) {
-    assert.ok(["#000", "#fff", "#555", "#aaa"].includes(r.color), r.color);
+    assert.match(svg, new RegExp('width="' + width + '" height="' + height + '"'), name + " size");
+
+    for (const colour of svg.match(/#[0-9a-fA-F]{3,6}/g)) {
+      assert.ok(allowed.includes(colour.toLowerCase()), name + " uses " + colour);
+    }
   }
+
+  assert.match(read("cover.svg"), />CrossNotes</);
+});
+
+test("every svg is listed in the manifest and sits at the top level of the plugin folder", () => {
+  const files = JSON.parse(fs.readFileSync("crossnotes.crosspoint-plugin/manifest.json", "utf8")).files;
+
+  for (const name of ["icon.svg", "cover.svg"]) {
+    assert.ok(files.includes(name), name + " in manifest files");
+    assert.ok(fs.existsSync("crossnotes.crosspoint-plugin/" + name), name + " exists");
+  }
+
+  assert.match(SRC, /loadImage\("cover\.svg"\)/);
+  assert.match(SRC, /loadImage\("icon\.svg"\)/);
+  assert.doesNotMatch(SRC, /loadImage\("[^"]*\//, "the reader only serves top-level plugin files");
 });
 
 test("a failed cover upload does not turn a good save into an error", async () => {
@@ -1069,7 +1117,7 @@ test("a note that is missing on load has its cover removed", async () => {
 
   const del = coverRequests.find((r) => r.url === "/delete");
 
-  assert.equal(new URLSearchParams(String(del.options.body)).get("path"), "/Notes/crossnotes.png");
+  assert.equal(new URLSearchParams(String(del.options.body)).get("path"), "/Notes/crossnotes.bmp");
 });
 
 test("a note that loads fine leaves its cover alone", async () => {

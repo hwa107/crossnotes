@@ -14,6 +14,8 @@
   "files": [
     "manifest.json",
     "plugin.js",
-    "README.md"
+    "README.md",
+    "icon.svg",
+    "cover.svg"
   ]
 }

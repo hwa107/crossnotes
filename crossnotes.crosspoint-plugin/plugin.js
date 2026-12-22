@@ -12,20 +12,18 @@ A note-taking plugin for CrossPoint.
 How to use
 - Open the reader's WebUI and find CrossNotes in the Plugins tab.
 - Scroll to the CrossNotes card, type your note, and press Save Note.
-- Your note is saved to /Notes/crossnotes.txt on the SD card.
-- A cover image is saved next to it as /Notes/crossnotes.png.
-- The plugin page on the reader shows your latest note. If the note is empty, it shows this text instead. A very long note is cut off there, but the saved file keeps everything.
+- Your note is saved to /Notes/crossnotes.txt, with a cover image next to it.
+- The plugin page on the reader shows your latest note. If the note is empty, it shows this text instead.
 
 Sleep image (optional)
 - To also use the note as a sleep image, tick "Also save as a sleep image", choose your screen (X4 or X3), then press Save Note.
-- The note is drawn as a notebook page and saved to /sleep.bmp.
-- To show it, set Sleep Screen to Custom on the reader.
+- The note is drawn as a notebook page and saved to /sleep.bmp. To show it, set Sleep Screen to Custom on the reader.
 - WARNING: this overwrites /sleep.bmp, so move your own sleep image into the /sleep folder before pressing Save Note.
 - Saving with the box unticked, or with an empty note, removes /sleep.bmp.
 
 Limits
-- One note file. Each save replaces the whole file.
-- A note longer than one screen is cut off with ... in the image.
+- One note file, so each save replaces the whole file.
+- A note longer than one screen is cut off with ... in the image, but the saved file keeps the whole note.
 - Editing works from the browser WebUI only.
 - If your note exists but cannot be read, Save is turned off so an empty box cannot overwrite it.
 
@@ -151,9 +149,9 @@ Privacy
     info: ""
   };
 
-  // The book cover has the same name as the note, with a .png ending, so the reader shows it for the note.
-  // It is a PNG on purpose: the reader shrinks a PNG to a thumbnail, but shows a BMP cover at full size (too big).
-  const NOTES_COVER = NOTES_FILE.replace(/\.txt$/, ".png");
+  // The book cover has the same name as the note, with a .bmp ending, so the reader shows it for the note.
+  // The reader copies a BMP cover as its thumbnail without resizing it, so the cover is made at thumbnail size (120x200).
+  const NOTES_COVER = NOTES_FILE.replace(/\.txt$/, ".bmp");
 
   // Built from the constants above only: no user data is ever placed into these radio buttons.
   // They start disabled, because the checkbox starts unchecked.
@@ -340,7 +338,7 @@ Privacy
 
   // Draws a notebook page at the exact screen size and returns the RGBA pixels.
   // Header: a black band with the date in white. Body: the note as plain text. Footer: a black rule and the name.
-  function drawNote(text, width, height) {
+  function drawNote(text, width, height, icon) {
     const canvas = document.createElement("canvas");
 
     canvas.width = width;
@@ -362,25 +360,11 @@ Privacy
     ctx.textBaseline = "middle";
     ctx.fillText(todayText(), width - 24, 40);
 
-    // Header icon: a small notebook page (31x40px). It sits 2px above the date's centre to look level on the
-    // screen, and 12px from the left edge.
-    const iconLeft = 12;
-    const iconTop = 18;
-
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(iconLeft, iconTop, 31, 40);
-
-    ctx.fillStyle = "#555";
-    ctx.fillRect(iconLeft, iconTop, 31, 8);
-
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(iconLeft + 3, iconTop + 3, 11, 2);
-
-    ctx.fillStyle = "#aaa";
-    ctx.fillRect(iconLeft + 3, iconTop + 12, 24, 2);
-    ctx.fillRect(iconLeft + 3, iconTop + 17, 20, 2);
-    ctx.fillRect(iconLeft + 3, iconTop + 21, 23, 2);
-    ctx.fillRect(iconLeft + 3, iconTop + 26, 13, 2);
+    // Header icon (icon.svg, 31x40px): 12px from the left edge, 2px above the date's centre to look level.
+    // Left out if the file cannot be loaded.
+    if (icon) {
+      ctx.drawImage(icon, 12, 18, 31, 40);
+    }
 
     // Footer: a 2px black rule with 40px below it, and the name in dark grey.
     ctx.fillStyle = "#000";
@@ -412,7 +396,10 @@ Privacy
       ctx.fillText(visible[i], 24, bodyTop + i * 34);
     }
 
-    return { pixels: ctx.getImageData(0, 0, width, height).data, truncated };
+    return {
+      pixels: ctx.getImageData(0, 0, width, height).data,
+      truncated
+    };
   }
 
   // Encodes RGBA pixels as an uncompressed 2-bit BMP: four grey tones, rows stored bottom-up.
@@ -456,6 +443,48 @@ Privacy
     return bytes;
   }
 
+  // Encodes RGBA pixels as an uncompressed 1-bit BMP: black and white only, rows stored bottom-up.
+  function encodeBmp1(rgba, width, height) {
+    const rowBytes = Math.ceil(width / 32) * 4;
+    const dataSize = rowBytes * height;
+    const dataOffset = 14 + 40 + 8;
+    const bytes = new Uint8Array(dataOffset + dataSize);
+    const view = new DataView(bytes.buffer);
+
+    bytes[0] = 0x42;
+    bytes[1] = 0x4d;
+    view.setUint32(2, bytes.length, true);
+    view.setUint32(10, dataOffset, true);
+    view.setUint32(14, 40, true);
+    view.setInt32(18, width, true);
+    view.setInt32(22, height, true);
+    view.setUint16(26, 1, true);
+    view.setUint16(28, 1, true);
+    view.setUint32(34, dataSize, true);
+    view.setInt32(38, 2835, true);
+    view.setInt32(42, 2835, true);
+    view.setUint32(46, 2, true);
+    view.setUint32(50, 2, true);
+
+    // Palette (blue, green, red, unused): black, then white.
+    bytes.set([0, 0, 0, 0, 255, 255, 255, 0], 54);
+
+    for (let y = 0; y < height; y++) {
+      const rowStart = dataOffset + (height - 1 - y) * rowBytes;
+
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const brightness = (rgba[i] * 299 + rgba[i + 1] * 587 + rgba[i + 2] * 114) / 1000;
+
+        if (brightness >= 128) {
+          bytes[rowStart + (x >> 3)] |= 0x80 >> (x & 7);
+        }
+      }
+    }
+
+    return bytes;
+  }
+
   function postImage(blob, dir, file) {
     const form = new FormData();
 
@@ -475,9 +504,7 @@ Privacy
       return undefined;
     }
 
-    const entries = await listing.json();
-
-    return entries.some((entry) => !entry.isDirectory && entry.name.toLowerCase() === file);
+    return (await listing.json()).some((entry) => !entry.isDirectory && entry.name.toLowerCase() === file);
   }
 
   // Removes an image file if it exists. Returns "removed", "none" (nothing to remove) or "failed".
@@ -489,7 +516,9 @@ Privacy
 
       const res = await fetch("/delete", {
         method: "POST",
-        body: new URLSearchParams({ path: (dir === "/" ? "" : dir) + "/" + file })
+        body: new URLSearchParams({
+          path: (dir === "/" ? "" : dir) + "/" + file
+        })
       });
 
       return res.ok ? "removed" : "failed";
@@ -498,51 +527,49 @@ Privacy
     }
   }
 
-  // Draws the book cover: the icon in the middle of a black page, with the name under it. Always 480x800 (3:5),
-  // the shape the reader uses for covers. Returns the canvas.
-  function drawCover() {
-    const canvas = document.createElement("canvas");
+  // Loads a picture that ships in the plugin folder. It must sit at the top level: the reader refuses file names with a slash.
+  // Resolves to undefined when it cannot be loaded, so a missing picture never breaks a save.
+  function loadImage(file) {
+    return new Promise((resolve) => {
+      if (!api.pluginFile) {
+        resolve(undefined);
+        return;
+      }
 
-    canvas.width = 480;
-    canvas.height = 800;
+      const img = new Image();
 
-    const ctx = canvas.getContext("2d");
-
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, 480, 800);
-
-    // The notebook page, 280x360px, centred on the screen width.
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(100, 170, 280, 360);
-
-    ctx.fillStyle = "#555";
-    ctx.fillRect(100, 170, 280, 76);
-
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(132, 198, 96, 16);
-
-    ctx.fillStyle = "#aaa";
-    ctx.fillRect(132, 286, 216, 16);
-    ctx.fillRect(132, 330, 176, 16);
-    ctx.fillRect(132, 374, 200, 16);
-    ctx.fillRect(132, 418, 120, 16);
-
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 56px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("CrossNotes", 240, 620);
-
-    return canvas;
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(undefined);
+      img.src = api.pluginFile(file);
+    });
   }
 
   // The cover never changes, so it is only made when it is missing. Best effort: the note is already saved, so a failure here is ignored.
   async function createCover() {
     try {
       if ((await imageExists(NOTES_DIR, NOTES_COVER)) !== true) {
-        const png = await new Promise((resolve) => drawCover().toBlob(resolve, "image/png"));
+        // cover.svg is the whole cover (120x200, the 3:5 shape the reader uses), drawn onto a canvas and saved as a 1-bit BMP.
+        const art = await loadImage("cover.svg");
 
-        await postImage(png, NOTES_DIR, NOTES_COVER);
+        if (!art) {
+          return;
+        }
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = 120;
+        canvas.height = 200;
+
+        const ctx = canvas.getContext("2d");
+
+        ctx.drawImage(art, 0, 0, 120, 200);
+
+        const pixels = ctx.getImageData(0, 0, 120, 200).data;
+        const bmp = new Blob([encodeBmp1(pixels, 120, 200)], {
+          type: "image/bmp"
+        });
+
+        await postImage(bmp, NOTES_DIR, NOTES_COVER);
       }
     } catch (err) {
       // Ignored on purpose.
@@ -555,16 +582,29 @@ Privacy
     const screen = chosen ? IMAGE_SCREENS[chosen.value] : undefined;
 
     if (!screen) {
-      return { state: "failed", truncated: false };
+      return {
+        state: "failed",
+        truncated: false
+      };
     }
 
     try {
-      const { pixels, truncated } = drawNote(text, screen.width, screen.height);
-      const uploaded = (await postImage(new Blob([encodeBmp2(pixels, screen.width, screen.height)], { type: "image/bmp" }), IMAGE_DIR, IMAGE_FILE)).ok;
+      const icon = await loadImage("icon.svg");
+      const page = drawNote(text, screen.width, screen.height, icon);
+      const bmp = new Blob([encodeBmp2(page.pixels, screen.width, screen.height)], {
+        type: "image/bmp"
+      });
+      const uploaded = (await postImage(bmp, IMAGE_DIR, IMAGE_FILE)).ok;
 
-      return { state: uploaded ? "saved" : "failed", truncated };
+      return {
+        state: uploaded ? "saved" : "failed",
+        truncated: page.truncated
+      };
     } catch (err) {
-      return { state: "failed", truncated: false };
+      return {
+        state: "failed",
+        truncated: false
+      };
     }
   }
 
@@ -607,7 +647,7 @@ Privacy
     const empty = text.trim() === "";
 
     if (byteLength(text) > MAX_BYTES) {
-      show("error", "Note is too long.");
+      show("error", "Note is too long. Please shorten it.");
       return;
     }
 
