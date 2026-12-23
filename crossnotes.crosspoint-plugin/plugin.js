@@ -1,34 +1,14 @@
-// CrossNotes: edit one plain-text note file on the reader's SD card.
-// No credentials, no external network. Output path is fixed, never user-chosen.
+// CrossNotes: edit one short note, stored in the plugin's own config.json on the reader's SD card.
+// No credentials, no external network. Output paths are fixed, never user-chosen.
 // User-facing messages are fixed friendly strings; error details are never shown.
 // Everything lives inside the callback, so nothing leaks into the WebUI's global scope.
 CrossPoint.registerPlugin(async (container, api) => {
   // The reader shows the plugin's README.md as its page, so every save also copies the note there.
-  // The reader opens at most 16 KB, so a longer note is cut and ends with a notice. An empty note restores the usage text.
-  const README_DEFAULT = `CrossNotes
+  // Loading never writes anything: files are only written when the user presses Save Note.
+  // An empty note restores this usage text.
+  const README_DEFAULT = `Start writing notes by opening File Transfer on your device and visiting the URL it shows in a browser on your PC. Go to the Plugins tab and scroll down to the CrossNotes section and start writing!
 
-A note-taking plugin for CrossPoint.
-
-How to use
-- Open the reader's WebUI and find CrossNotes in the Plugins tab.
-- Scroll to the CrossNotes card, type your note, and press Save Note.
-- Your note is saved to /Notes/crossnotes.txt, with a cover image next to it.
-- The plugin page on the reader shows your latest note. If the note is empty, it shows this text instead.
-
-Sleep image (optional)
-- To also use the note as a sleep image, tick "Also save as a sleep image", choose your screen (X4 or X3), then press Save Note.
-- The note is drawn as a notebook page and saved to /sleep.bmp. To show it, set Sleep Screen to Custom on the reader.
-- WARNING: this overwrites /sleep.bmp, so move your own sleep image into the /sleep folder before pressing Save Note.
-- Saving with the box unticked, or with an empty note, removes /sleep.bmp.
-
-Limits
-- One note file, so each save replaces the whole file.
-- A note longer than one screen is cut off with ... in the image, but the saved file keeps the whole note.
-- Editing works from the browser WebUI only.
-- If your note exists but cannot be read, Save is turned off so an empty box cannot overwrite it.
-
-Privacy
-- Anyone who can open the reader's WebUI can read and change your note, so do not store secrets in it.
+Missing notes after an update? Go to the CrossNotes section in the Plugins tab and press Save Note to restore the notes.
 `;
 
   const CSS = `
@@ -117,12 +97,13 @@ Privacy
   }
 `;
 
-  // api.writeFile requests are small, so cap the UTF-8 text conservatively.
-  const MAX_BYTES = 24000;
+  // The reader opens a README of at most 16 KB, and the note is copied there, so keep the note under that.
+  const MAX_BYTES = 15000;
 
-  // Note settings. The note is saved as a plain-text file in the /Notes folder.
-  const NOTES_DIR = "/Notes";
-  const NOTES_FILE = "crossnotes.txt";
+  // The note and settings are saved in config.json inside the plugin's own folder (api.dir).
+  // A plugin update through the Plugin Hub keeps config.json.
+  const CONFIG_DIR = "/";
+  const CONFIG_FILE = "config.json";
 
   // Sleep image settings. The firmware shows /sleep.bmp (top of the SD card) ahead of the /sleep folder,
   // so the note is always displayed and never rotated with other wallpapers.
@@ -148,10 +129,6 @@ Privacy
     error: "✗ ",
     info: ""
   };
-
-  // The book cover has the same name as the note, with a .bmp ending, so the reader shows it for the note.
-  // The reader copies a BMP cover as its thumbnail without resizing it, so the cover is made at thumbnail size (120x200).
-  const NOTES_COVER = NOTES_FILE.replace(/\.txt$/, ".bmp");
 
   // Built from the constants above only: no user data is ever placed into these radio buttons.
   // They start disabled, because the checkbox starts unchecked.
@@ -259,41 +236,9 @@ Privacy
     return chars.join("").trimEnd() + "…";
   }
 
-  // Today's date from this browser, for the page header.
-  // The README shown on the reader: the note itself, cut to fit the reader's limit, or the usage text when empty.
+  // The README shown on the reader: the note itself, or the usage text when empty.
   function readmeText(text) {
-    const notice = "\n\n... Note truncated due to size limit. The full note is in " + NOTES_DIR + "/" + NOTES_FILE + ".";
-
-    if (text.trim() === "") {
-      return README_DEFAULT;
-    }
-
-    if (byteLength(text) <= 15000) {
-      return text;
-    }
-
-    const room = 15000 - byteLength(notice);
-    let low = 0;
-    let high = text.length;
-
-    while (low < high) {
-      const middle = Math.ceil((low + high) / 2);
-
-      if (byteLength(text.slice(0, middle)) <= room) {
-        low = middle;
-      } else {
-        high = middle - 1;
-      }
-    }
-
-    // Do not leave half of an emoji at the cut.
-    const last = text.charCodeAt(low - 1);
-
-    if (last >= 0xd800 && last <= 0xdbff) {
-      low -= 1;
-    }
-
-    return text.slice(0, low).trimEnd() + notice;
+    return text.trim() === "" ? README_DEFAULT : text;
   }
 
   // Best effort: the note is already saved, so a failure here must not turn the save into an error.
@@ -309,6 +254,7 @@ Privacy
     }
   }
 
+  // Today's date from this browser, for the page header.
   function todayText() {
     return new Date().toLocaleDateString(undefined, {
       weekday: "short",
@@ -328,6 +274,19 @@ Privacy
         radio.checked = false;
       }
     }
+  }
+
+  // The config file content: the note plus the current sleep image choices, so they come back next time.
+  function configText(note) {
+    const chosen = screenRadios.find((radio) => radio.checked);
+
+    return JSON.stringify({
+      note: note,
+      settings: {
+        sleepImage: makeImage.checked,
+        screen: chosen ? chosen.value : ""
+      }
+    }, null, 2);
   }
 
   function show(kind, message) {
@@ -403,7 +362,7 @@ Privacy
   }
 
   // Encodes RGBA pixels as an uncompressed 2-bit BMP: four grey tones, rows stored bottom-up.
-  function encodeBmp2(rgba, width, height) {
+  function encodeBmp(rgba, width, height) {
     const rowBytes = Math.ceil(width * 2 / 32) * 4;
     const dataSize = rowBytes * height;
     const dataOffset = 14 + 40 + 16;
@@ -437,48 +396,6 @@ Privacy
         const tone = Math.round(brightness / 85);
 
         bytes[rowStart + (x >> 2)] |= tone << (6 - 2 * (x & 3));
-      }
-    }
-
-    return bytes;
-  }
-
-  // Encodes RGBA pixels as an uncompressed 1-bit BMP: black and white only, rows stored bottom-up.
-  function encodeBmp1(rgba, width, height) {
-    const rowBytes = Math.ceil(width / 32) * 4;
-    const dataSize = rowBytes * height;
-    const dataOffset = 14 + 40 + 8;
-    const bytes = new Uint8Array(dataOffset + dataSize);
-    const view = new DataView(bytes.buffer);
-
-    bytes[0] = 0x42;
-    bytes[1] = 0x4d;
-    view.setUint32(2, bytes.length, true);
-    view.setUint32(10, dataOffset, true);
-    view.setUint32(14, 40, true);
-    view.setInt32(18, width, true);
-    view.setInt32(22, height, true);
-    view.setUint16(26, 1, true);
-    view.setUint16(28, 1, true);
-    view.setUint32(34, dataSize, true);
-    view.setInt32(38, 2835, true);
-    view.setInt32(42, 2835, true);
-    view.setUint32(46, 2, true);
-    view.setUint32(50, 2, true);
-
-    // Palette (blue, green, red, unused): black, then white.
-    bytes.set([0, 0, 0, 0, 255, 255, 255, 0], 54);
-
-    for (let y = 0; y < height; y++) {
-      const rowStart = dataOffset + (height - 1 - y) * rowBytes;
-
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        const brightness = (rgba[i] * 299 + rgba[i + 1] * 587 + rgba[i + 2] * 114) / 1000;
-
-        if (brightness >= 128) {
-          bytes[rowStart + (x >> 3)] |= 0x80 >> (x & 7);
-        }
       }
     }
 
@@ -544,38 +461,6 @@ Privacy
     });
   }
 
-  // The cover never changes, so it is only made when it is missing. Best effort: the note is already saved, so a failure here is ignored.
-  async function createCover() {
-    try {
-      if ((await imageExists(NOTES_DIR, NOTES_COVER)) !== true) {
-        // cover.svg is the whole cover (120x200, the 3:5 shape the reader uses), drawn onto a canvas and saved as a 1-bit BMP.
-        const art = await loadImage("cover.svg");
-
-        if (!art) {
-          return;
-        }
-
-        const canvas = document.createElement("canvas");
-
-        canvas.width = 120;
-        canvas.height = 200;
-
-        const ctx = canvas.getContext("2d");
-
-        ctx.drawImage(art, 0, 0, 120, 200);
-
-        const pixels = ctx.getImageData(0, 0, 120, 200).data;
-        const bmp = new Blob([encodeBmp1(pixels, 120, 200)], {
-          type: "image/bmp"
-        });
-
-        await postImage(bmp, NOTES_DIR, NOTES_COVER);
-      }
-    } catch (err) {
-      // Ignored on purpose.
-    }
-  }
-
   // Returns { state: "saved" | "failed", truncated }.
   async function createSleepImage(text) {
     const chosen = screenRadios.find((radio) => radio.checked);
@@ -591,7 +476,7 @@ Privacy
     try {
       const icon = await loadImage("icon.svg");
       const page = drawNote(text, screen.width, screen.height, icon);
-      const bmp = new Blob([encodeBmp2(page.pixels, screen.width, screen.height)], {
+      const bmp = new Blob([encodeBmp(page.pixels, screen.width, screen.height)], {
         type: "image/bmp"
       });
       const uploaded = (await postImage(bmp, IMAGE_DIR, IMAGE_FILE)).ok;
@@ -609,10 +494,16 @@ Privacy
   }
 
   try {
-    const res = await fetch("/download?path=" + encodeURIComponent(NOTES_DIR + "/" + NOTES_FILE));
+    if (!api.pluginFile) {
+      throw new Error("No plugin file route.");
+    }
+
+    const res = await fetch(api.pluginFile(CONFIG_FILE));
 
     if (res.ok) {
-      const saved = await res.text();
+      const config = JSON.parse(await res.text());
+      const saved = config && typeof config.note === "string" ? config.note : "";
+      const settings = config && config.settings && typeof config.settings === "object" ? config.settings : {};
 
       if (saved.trim() === "") {
         show("info", "No saved note yet. Type something and save it.");
@@ -621,14 +512,14 @@ Privacy
         show("success", "Note loaded successfully.");
       }
 
-      // A plugin update or reinstall may have reset the README, so put the note back.
-      await syncReadme(area.value);
+      // Bring back the sleep image choices. A screen that is not on the list is ignored.
+      makeImage.checked = settings.sleepImage === true;
+
+      for (const radio of screenRadios) {
+        radio.checked = radio.value === settings.screen;
+      }
     } else if (res.status === 404) {
       show("info", "No saved note yet. Type something and save it.");
-      await syncReadme("");
-
-      // The note is gone, so its cover goes too.
-      await removeImage(NOTES_DIR, NOTES_COVER);
     } else {
       // A real failure: do not let an empty box overwrite an unreadable note.
       save.disabled = true;
@@ -660,8 +551,7 @@ Privacy
     save.textContent = "Saving…";
 
     try {
-      // api.writeFile cannot send an empty file, so an empty note is saved as a single new line.
-      const out = await api.writeFile(NOTES_DIR + "/" + NOTES_FILE, encodeBase64Utf8(empty ? "\n" : text));
+      const out = api.dir ? await api.writeFile(api.dir + CONFIG_DIR + CONFIG_FILE, encodeBase64Utf8(configText(text))) : undefined;
 
       if (!(out && out.ok)) {
         show("error", "Couldn't save note. Please try again.");
@@ -669,7 +559,6 @@ Privacy
       }
 
       await syncReadme(text);
-      await createCover();
 
       if (makeImage.checked && !empty) {
         const image = await createSleepImage(text);

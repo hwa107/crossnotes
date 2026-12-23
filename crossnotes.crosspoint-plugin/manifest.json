@@ -15,7 +15,6 @@
     "manifest.json",
     "plugin.js",
     "README.md",
-    "icon.svg",
-    "cover.svg"
+    "icon.svg"
   ]
 }
