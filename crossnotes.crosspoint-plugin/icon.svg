@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="31" height="40" viewBox="0 0 31 40" shape-rendering="crispEdges">
-  <rect width="31" height="40" fill="#ffffff"/>
-  <rect width="31" height="8" fill="#555555"/>
-  <rect x="3" y="3" width="11" height="2" fill="#ffffff"/>
-  <rect x="3" y="12" width="24" height="2" fill="#aaaaaa"/>
-  <rect x="3" y="17" width="20" height="2" fill="#aaaaaa"/>
-  <rect x="3" y="21" width="23" height="2" fill="#aaaaaa"/>
-  <rect x="3" y="26" width="13" height="2" fill="#aaaaaa"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="31" height="40" viewBox="0 0 31 40">
+  <g transform="translate(0 -1.5)">
+    <g fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.9 32.5 C10.3 22.7 17.7 9.9 28.0 3.0 C28.2 5.4 27.9 7.8 27.3 10.2 L23.1 12.2 L26.0 14.0 C22.7 21.8 15.6 28.4 6.9 30.4"/>
+    </g>
+    <polygon points="4,37 6.7 32.9 5.1 32.1" fill="#ffffff"/>
+    <path d="M4 37L23 37" fill="none" stroke="#ffffff" stroke-width="1"/>
+  </g>
 </svg>
