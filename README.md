@@ -55,6 +55,10 @@ The note is drawn as a notebook page and is saved as `/sleep.bmp` at the root of
 
 The note is stored as plain text on the reader's SD card. Anyone who can open the reader's WebUI, or who has the SD card, can read and change it, so do not store passwords or other secrets in it.
 
+## AI disclosure
+
+This project was written with AI. The code, tests and documentation were produced with Claude Code, an AI coding assistant from Anthropic. The author directed the work, reviewed the changes and tested the plugin.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
