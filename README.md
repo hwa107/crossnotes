@@ -2,57 +2,59 @@
 
 A note-taking plugin for [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) readers.
 
-Write a short note in your browser, and it shows on the reader's plugin page. You can also turn the note into a sleep screen image.
+Write a short note in your browser, and it shows on the reader's plugin page. You can also turn the note into a sleep image.
 
 ## Requirements
 
-- A CrossPoint reader with plugins enabled (plugin API 1 or newer).
+- A CrossPoint reader version 2.0.0 or later, with the Plugin System enabled.
 - A PC or phone on the same network, to open the reader's WebUI.
 
 ## Install
 
-Copy the contents of `crossnotes.crosspoint-plugin/` to `/plugins/crossnotes/` on the reader's SD card (`/.crosspoint/plugins/crossnotes/` also works). The folder needs `manifest.json`, `plugin.js`, `README.md` and `icon.svg` at its top level.
+Install CrossNotes through the [Plugin Hub](https://github.com/crosspoint-reader/crosspoint-plugin-hub):
 
-When you update by hand, copy the new files over the old ones. Do not delete the folder first, because your note is saved inside it. Removing the plugin deletes the note too.
+1. On the reader, open Home, then Plugins, and install Plugin Hub if it is offered.
+2. Open the Plugin Hub in your browser, find CrossNotes in the Community Plugins list, and press Install.
+
+To update, open the Plugin Hub again and press Update. Removing the plugin will delete the note, so copy it somewhere first if you want to keep it.
 
 ## How to use
 
-- Open the reader's WebUI and find CrossNotes in the Plugins tab.
-- Scroll to the CrossNotes card, type your note, and press **Save Note**.
-- Your note is saved in `config.json` in the plugin's own folder, created the first time you save. Keep it short, up to about 15 KB.
-- The plugin page on the reader shows your latest note. If the note is empty, it shows the plugin's usage text instead.
-- Your sleep image choices (the box and the screen) are saved with the note and come back next time.
-- Nothing is written until you press **Save Note**. If the reader page shows the usage text after an update, open CrossNotes in the WebUI and press **Save Note** to put your note back.
+1. On the reader, open File Transfer and visit the URL it shows in a browser on your PC.
+2. Go to the Plugins tab and scroll down to the CrossNotes section.
+3. Type your note and press **Save Note**.
+
+After you save:
+- The note is stored in `config.json` in the plugin's own folder.
+- The reader's plugin page for CrossNotes shows your latest note. If you save an empty note, it shows the plugin's usage text again.
+- Your sleep image choices (the tick box and the screen) are saved with the note, and come back next time.
+
+Missing note after an update? Go to the CrossNotes section in the Plugins tab and press **Save Note** to restore the note on the reader's plugin page.
 
 ## Sleep image (optional)
 
-- To also use the note as a sleep image, tick "Also save as a sleep image", choose your screen (X4 or X3), then press **Save Note**.
-- The note is drawn as a notebook page and saved to `/sleep.bmp`. To show it, set Sleep Screen to Custom on the reader.
-- **Warning:** this overwrites `/sleep.bmp`, so move your own sleep image into the `/sleep` folder before pressing **Save Note**.
+You can also turn the note into a sleep image.
+
+1. Tick **Also save as a sleep image**.
+2. Choose your screen, X4 or X3.
+3. Press **Save Note**.
+
+The note is drawn as a notebook page and is saved as `/sleep.bmp` at the root of the SD card. To show it, set Sleep Screen to Custom on the reader.
+
+- **Warning:** this overwrites `/sleep.bmp`. If you use your own sleep image, move it into the `/sleep` folder before you press **Save Note**.
 - Saving with the box unticked, or with an empty note, removes `/sleep.bmp`.
 
 ## Limits
 
-- One note, so each save replaces the whole note, and it is at most 15,000 bytes.
-- A note longer than one screen is cut off with `...` in the image, but the saved note keeps all of it.
-- Editing works from the browser WebUI only.
-- If `config.json` exists but cannot be read, Save is turned off so an empty box cannot overwrite it.
+- There is one note. Each save replaces the whole note, and it can hold about 2,500 English words, so keep it short. Other languages and emoji take more space per character, so they fit fewer words.
+- A note that is longer than one screen is cut off with an ellipsis in the sleep image. The saved note still keeps all of it.
+- Editing works from the browser WebUI only, not on the reader itself.
+- If `config.json` exists but cannot be read, Save is turned off, so an empty box can never overwrite your note.
 
 ## Privacy
 
-Anyone who can open the reader's WebUI can read and change your note, so do not store secrets in it.
+The note is stored as plain text on the reader's SD card. Anyone who can open the reader's WebUI, or who has the SD card, can read and change it, so do not store passwords or other secrets in it.
 
-## Development
+## License
 
-This repository holds the plugin and its tooling. The installable payload is only `crossnotes.crosspoint-plugin/`; everything else is for development.
-
-    python -m unittest discover -s tests -v
-    node --test tests/test_plugin_js.mjs
-    python tools/validate_plugin.py --repository . --tag v0.2.0 --output dist
-
-### Release (owner-authorized only)
-
-1. Bump `version` in the manifest; commit.
-2. Tag `vMAJOR.MINOR.PATCH` matching the manifest. Never move or reuse a tag.
-3. Create a draft Release, attach the validated ZIP, then publish it as a stable (non-draft, non-prerelease) Release. Enable release immutability in repo settings.
-4. Make the repo public with the topic `crosspoint-plugin`.
+MIT, see [LICENSE](LICENSE).
