@@ -168,12 +168,11 @@ test("fetch exception shows friendly error, no internals", async () => {
 test("markup is static HTML with a 10-row textarea, image checkbox and styled button", async () => {
   const { container } = await boot({ fetchImpl: missing, writeImpl: ok });
 
-  assert.match(container.innerHTML, /<h3>CrossNotes<\/h3>/);
+  assert.match(container.innerHTML, /<h2>CrossNotes<\/h2>/);
   assert.match(container.innerHTML, /<textarea class="crossnotes-area" rows="10"><\/textarea>/);
   assert.match(container.innerHTML, /<input type="checkbox" class="crossnotes-image">/);
   assert.match(container.innerHTML, /Also save as a sleep image\.\s*<\/label>/);
-  assert.match(container.innerHTML, /<button class="crossnotes-btn">Save Note<\/button>/);
-  assert.match(container.innerHTML, /\.crossnotes-btn:hover/);
+  assert.match(container.innerHTML, /<button class="crossnotes-btn save-btn">Save Note<\/button>/);
   assert.doesNotMatch(container.innerHTML, /\$\{/);
 });
 
@@ -459,7 +458,7 @@ test("a note taller than one screen is cut with an ellipsis and the user is told
   assert.equal(drawn.length, 19);
   assert.match(drawn[drawn.length - 1], /…$/);
   assert.match(status.className, /crossnotes-success/);
-  assert.equal(status.textContent, "✓ Note saved. Image truncated to fit the screen.");
+  assert.equal(status.textContent, "✓ Note saved, but the image was truncated to fit the screen.");
 });
 
 test("image failure after a saved note is reported honestly and button re-enabled", async () => {
@@ -565,7 +564,7 @@ test("box checked but no screen chosen: nothing is saved and the user is asked t
   assert.equal(calls.length, 0);
   assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
   assert.match(status.className, /crossnotes-error/);
-  assert.equal(status.textContent, "✗ Please choose a screen.");
+  assert.equal(status.textContent, "✗ Please choose a screen size.");
   assert.equal(save.disabled, false);
 });
 
@@ -680,7 +679,7 @@ test("saving without the box ticked removes an existing /sleep.bmp", async () =>
 
   assert.equal(del.options.method, "POST");
   assert.equal(del.options.body.get("path"), "/sleep.bmp");
-  assert.equal(status.textContent, "✓ Note saved. Sleep image removed.");
+  assert.equal(status.textContent, "✓ Note saved, and the sleep image was removed.");
   assert.match(status.className, /crossnotes-success/);
 });
 
@@ -714,7 +713,7 @@ test("if the listing fails the delete is still tried, and success is reported", 
   const { requests, status } = await saveWithoutImage({ filesOk: false });
 
   assert.equal(requests.some((r) => r.url === "/delete"), true);
-  assert.equal(status.textContent, "✓ Note saved. Sleep image removed.");
+  assert.equal(status.textContent, "✓ Note saved, and the sleep image was removed.");
 });
 
 test("a failed removal is reported in plain words after the note is saved", async () => {
@@ -739,7 +738,7 @@ test("an empty note with the box ticked makes no image, needs no screen choice, 
   assert.equal(calls.length, 2);
   assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
   assert.equal(requests.some((r) => r.url === "/delete"), true);
-  assert.equal(status.textContent, "✓ Note saved. Sleep image removed.");
+  assert.equal(status.textContent, "✓ Note saved, and the sleep image was removed.");
 });
 
 test("an empty note with the box unticked also removes /sleep.bmp", async () => {
@@ -774,11 +773,11 @@ test("a warning under the checkbox row: the overwrite in red, then the removal a
   const normal = hint[1].replace(/<span class="crossnotes-warn">[\s\S]*?<\/span>/, "").replace(/\s+/g, " ").trim();
 
   assert.equal(normal, "Saving without the box ticked or with an empty note also removes it, so move your own sleep image into the /sleep folder first.");
-  assert.match(html, /\.crossnotes-warn \{[^}]*color: #d93025/);
+  assert.match(html, /\.crossnotes-warn \{[^}]*color: var\(--danger-color\)/);
   assert.match(html, /\.crossnotes-warn \{[^}]*display: block/);
   assert.doesNotMatch(html, /\.crossnotes-warn \{[^}]*font-weight/);
   assert.ok(html.indexOf("crossnotes-image") < html.indexOf('<p class="crossnotes-hint">'));
-  assert.ok(html.indexOf('<p class="crossnotes-hint">') < html.indexOf('<button class="crossnotes-btn">'));
+  assert.ok(html.indexOf('<p class="crossnotes-hint">') < html.indexOf('<button class="crossnotes-btn save-btn">'));
 });
 
 const README_PATH = "/.crosspoint/plugins/crossnotes/README.md";

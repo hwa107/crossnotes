@@ -11,15 +11,11 @@ CrossPoint.registerPlugin(async (container, api) => {
 Missing notes after an update? Go to the CrossNotes section in the Plugins tab and press Save Note to restore the notes.
 `;
 
+  // Colours, borders, fonts, the heading, the text box and the Save button come from the WebUI's own stylesheet,
+  // so only spacing and the message boxes are styled here. The var(...) names are the WebUI's colour settings.
   const CSS = `
   .crossnotes-area {
-    box-sizing: border-box;
-    width: 100%;
-    padding: .6em;
-    border: 1px solid #9aa0a6;
-    border-radius: 6px;
-    font: inherit;
-    margin-bottom: 1.2em
+    margin-bottom: 20px
   }
   .crossnotes-row {
     display: flex;
@@ -27,73 +23,54 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     align-items: center
   }
   .crossnotes-check {
-    margin-right: 1.8em
+    margin-right: 28px
   }
   .crossnotes-hint {
-    margin: .8em 0 0;
-    font-size: .85em;
-    color: #5f6368
+    margin: 12px 0 0;
+    font-size: .9em;
+    color: var(--muted-color)
   }
   .crossnotes-warn {
     display: block;
-    color: #d93025
+    color: var(--danger-color)
   }
   .crossnotes-inline {
     display: inline-flex;
     align-items: center
   }
   .crossnotes-radio {
-    margin-left: .8em
+    margin-left: 12px
   }
   .crossnotes-radio:has(input:disabled) {
     opacity: .5
   }
   .crossnotes-btn {
-    margin-top: 1.8em;
-    padding: .55em 1.2em;
-    border: 0;
-    border-radius: 6px;
-    background: #1a73e8;
-    color: #fff;
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer
-  }
-  .crossnotes-btn:hover {
-    background: #1558b0
-  }
-  .crossnotes-btn:focus-visible {
-    outline: 3px solid #8ab4f8;
-    outline-offset: 2px
-  }
-  .crossnotes-btn:disabled {
-    background: #9aa0a6;
-    cursor: not-allowed
+    margin-top: 24px
   }
   .crossnotes-status {
     box-sizing: border-box;
-    margin: 1.2em 0 0;
-    padding: .5em .8em;
+    margin: 16px 0 0;
+    padding: 10px 14px;
     border: 1px solid;
-    border-radius: 6px
+    border-radius: 8px
   }
   .crossnotes-status:empty {
     display: none
   }
   .crossnotes-success {
-    background: #e6f4ea;
-    border-color: #1e8e3e;
-    color: #0d4f1f
+    background: var(--accent-color-10);
+    border-color: var(--success-color);
+    color: var(--accent-hover-color)
   }
   .crossnotes-error {
-    background: #fce8e6;
-    border-color: #d93025;
-    color: #8c1d18
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-hover)
   }
   .crossnotes-info {
-    background: #f1f3f4;
-    border-color: #9aa0a6;
-    color: #3c4043
+    background: var(--bg);
+    border-color: var(--border-color);
+    color: var(--label-color)
   }
 `;
 
@@ -145,7 +122,7 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
   // Static markup only: no user data is ever placed into this string.
   container.innerHTML = `
     <style>${CSS}</style>
-    <h3>CrossNotes</h3>
+    <h2>CrossNotes</h2>
     <textarea class="crossnotes-area" rows="10"></textarea>
     <div class="crossnotes-row">
       <label class="crossnotes-check">
@@ -153,7 +130,7 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
         Also save as a sleep image.
       </label>
       <span class="crossnotes-inline" role="radiogroup">
-        Screen for:${SCREEN_RADIOS}
+        Screen Size:${SCREEN_RADIOS}
       </span>
     </div>
     <p class="crossnotes-hint">
@@ -161,7 +138,7 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       Saving without the box ticked or with an empty note also removes it, so move your own sleep image into the /sleep folder first.
     </p>
     <div class="crossnotes-row">
-      <button class="crossnotes-btn">Save Note</button>
+      <button class="crossnotes-btn save-btn">Save Note</button>
     </div>
     <p class="crossnotes-status"></p>
   `;
@@ -506,7 +483,7 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       const settings = config && config.settings && typeof config.settings === "object" ? config.settings : {};
 
       if (saved.trim() === "") {
-        show("info", "No saved note yet. Type something and save it.");
+        show("info", "No saved note yet, so type something and save it.");
       } else {
         area.value = saved;
         show("success", "Note loaded successfully.");
@@ -519,15 +496,15 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
         radio.checked = radio.value === settings.screen;
       }
     } else if (res.status === 404) {
-      show("info", "No saved note yet. Type something and save it.");
+      show("info", "No saved note yet, so type something and save it.");
     } else {
       // A real failure: do not let an empty box overwrite an unreadable note.
       save.disabled = true;
-      show("error", "Couldn't load note. Please reload the page.");
+      show("error", "Couldn't load note, so please reload the page.");
     }
   } catch (err) {
     save.disabled = true;
-    show("error", "Couldn't load note. Please reload the page.");
+    show("error", "Couldn't load note, so please reload the page.");
   }
 
   makeImage.onchange = updateScreenChoice;
@@ -538,12 +515,12 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     const empty = text.trim() === "";
 
     if (byteLength(text) > MAX_BYTES) {
-      show("error", "Note is too long. Please shorten it.");
+      show("error", "Note is too long, so please shorten it.");
       return;
     }
 
     if (makeImage.checked && !empty && !screenRadios.some((radio) => radio.checked)) {
-      show("error", "Please choose a screen.");
+      show("error", "Please choose a screen size.");
       return;
     }
 
@@ -554,7 +531,7 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       const out = api.dir ? await api.writeFile(api.dir + CONFIG_DIR + CONFIG_FILE, encodeBase64Utf8(configText(text))) : undefined;
 
       if (!(out && out.ok)) {
-        show("error", "Couldn't save note. Please try again.");
+        show("error", "Couldn't save note, so please try again.");
         return;
       }
 
@@ -564,7 +541,7 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
         const image = await createSleepImage(text);
 
         if (image.state === "saved" && image.truncated) {
-          show("success", "Note saved. Image truncated to fit the screen.");
+          show("success", "Note saved, but the image was truncated to fit the screen.");
         } else if (image.state === "saved") {
           show("success", "Note and image saved successfully.");
         } else {
@@ -578,14 +555,14 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       const removed = await removeImage(IMAGE_DIR, IMAGE_FILE);
 
       if (removed === "removed") {
-        show("success", "Note saved. Sleep image removed.");
+        show("success", "Note saved, and the sleep image was removed.");
       } else if (removed === "failed") {
         show("error", "Note saved, but couldn't remove the sleep image.");
       } else {
         show("success", "Note saved successfully.");
       }
     } catch (err) {
-      show("error", "Couldn't save note. Please try again.");
+      show("error", "Couldn't save note, so please try again.");
     } finally {
       save.disabled = false;
       save.textContent = "Save Note";
