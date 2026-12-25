@@ -3,7 +3,7 @@
   "title": "CrossNotes",
   "description": "A note taking plugin for CrossPoint.",
   "author": "Louis Loi",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "mount": "settings",
   "files": [
     "manifest.json",

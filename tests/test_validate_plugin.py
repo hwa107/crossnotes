@@ -29,7 +29,7 @@ class Base(unittest.TestCase):
 
 class Tests(Base):
     def test_real_repo_valid(self):
-        v.validate(ROOT, "v1.0.0")
+        v.validate(ROOT, "v1.0.1")
 
     def test_tag_mismatch(self):
         with self.assertRaises(v.ValidationError):
@@ -60,7 +60,7 @@ class Tests(Base):
     def test_package(self):
         payload, m = v.validate(ROOT)
         z = v.package(payload, m, self.tmp / "dist")
-        self.assertEqual(z.name, "crossnotes-1.0.0.crosspoint-plugin.zip")
+        self.assertEqual(z.name, "crossnotes-1.0.1.crosspoint-plugin.zip")
         with zipfile.ZipFile(z) as zf:
             self.assertEqual(sorted(zf.namelist()), sorted(f"{PAYLOAD}/{f}" for f in m["files"]))
         with self.assertRaises(v.ValidationError):
