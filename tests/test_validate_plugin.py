@@ -57,6 +57,12 @@ class Tests(Base):
     def test_two_payloads(self):
         shutil.copytree(self.tmp / PAYLOAD, self.tmp / "b.crosspoint-plugin"); self.fails("exactly one")
 
+    def test_readme_rules(self):
+        readme = self.tmp / PAYLOAD / "README.md"
+        readme.write_text("caf\u00e9"); self.fails("ASCII")
+        readme.write_text("# Title"); self.fails("ASCII")
+        readme.write_text("x" * 2049); self.fails("2 KiB")
+
     def test_package(self):
         payload, m = v.validate(ROOT)
         z = v.package(payload, m, self.tmp / "dist")

@@ -72,8 +72,14 @@ def validate(repo: Path, tag: str | None = None) -> tuple[Path, dict]:
     for f in files:
         if f.endswith((".md", ".json", ".js")):
             (payload / f).read_text(encoding="utf-8")  # valid UTF-8
+    if "README.md" in files:
+        raw = (payload / "README.md").read_bytes()
+        if len(raw) > 2048:
+            raise ValidationError("README.md must be at most 2 KiB")
+        if not re.fullmatch(rb"[\x20-\x7E\n]*", raw) or re.search(rb"(?m)^#", raw):
+            raise ValidationError("README.md must be printable ASCII with no heading markers")
     if "device.json" in files:
-        d = json.loads((payload / "device.json").read_text(encoding="utf-8"))
+        d =json.loads((payload / "device.json").read_text(encoding="utf-8"))
         if (payload / "device.json").stat().st_size >= 8192:
             raise ValidationError("device.json must be < 8 KB")
         if "version" in d and d["version"] != m["version"]:
