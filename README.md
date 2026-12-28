@@ -2,7 +2,7 @@
 
 A note-taking plugin for [CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) readers.
 
-Write a short note in your browser, and it shows on the reader's plugin page. You can also turn the note into a sleep image, or let an empty note set a random quote as your sleep image.
+Write a short note in your browser, and it shows on the reader's plugin page. You can also turn the note into a sleep image, or set a random quote as your sleep image.
 
 ## Requirements
 
@@ -35,27 +35,36 @@ Missing note after an update? Go to the CrossNotes section in the Plugins tab an
 
 Below the note is a Settings box with its own **Save Settings** button. Saving settings only stores the settings, and never changes your note, the plugin page or `/sleep.bmp`. Likewise, **Save Note** never stores the settings, and it uses the settings you last saved.
 
-- **Sleep Image:** turns the sleep image on. When it is off, Screen Size and Random Quotes are greyed out, and their values are kept.
-- **Screen Size:** your reader's screen, X4 (480 x 800) or X3 (528 x 792).
-- **Random Quotes:** when your note is empty, a random quote is used as the sleep image instead of removing it.
+- **Screen Size:** Your reader's screen, so please choose X4 (480 x 800) or X3 (528 x 792). This option is required if you want CrossNotes to set sleep images.
+- **Sleep Image:** Turns your note into the sleep image.
+- **Random Quotes:** Sets a random quote as the sleep image.
+- **Invert Quote Image:** Draws the quote in white on a black page.
 
-## Sleep image (optional)
+**Tip:** To show your own sleep images, put them in the `/sleep` folder and set Sleep Screen to Custom in the reader's settings, then turn off both **Sleep Image** and **Random Quotes** in the CrossNotes settings.
 
-1. Turn on **Sleep Image** and choose your **Screen Size**, then press **Save Settings**.
+## Sleep Image (Optional)
+
+Draws your note as a notebook page and uses it as the sleep image.
+
+1. Choose your **Screen Size** and turn on **Sleep Image**, then press **Save Settings**.
 2. Type a note and press **Save Note**.
 
-The note is drawn as a notebook page and is saved as `/sleep.bmp` at the root of the SD card. To show it, set Sleep Screen to Custom on the reader.
+The image is saved as `/sleep.bmp` at the root of the SD card. To show it, set Sleep Screen to Custom on the reader.
 
-- **Warning:** this overwrites `/sleep.bmp`. If you use your own sleep image, move it into the `/sleep` folder before you press **Save Note**.
-- Saving with Sleep Image off removes `/sleep.bmp`. Saving an empty note removes it too, unless Random Quotes is on.
+- **Warning:** This overwrites `/sleep.bmp`. If you use your own sleep image, move it into the `/sleep` folder before you press **Save Note**.
+- Saving with both Sleep Image and Random Quotes off removes `/sleep.bmp`, and so does saving an empty note with only Sleep Image on.
 
-## Random Quotes (optional)
+## Random Quotes (Optional)
 
-With Sleep Image, a Screen Size and Random Quotes all saved, pressing **Save Note** with an empty note picks a random quote and saves it as `/sleep.bmp`.
+Draws a random quote on a framed page, with its author below, and uses it as the sleep image.
 
-- If `quotes.json` cannot be read, it behaves as if Random Quotes were off.
-- A note with text is always drawn as the notebook page, never as a quote.
-- The film and novel lines are short, credited quotations, and they remain the property of their owners.
+1. Choose your **Screen Size** and turn on **Random Quotes**, then press **Save Settings**.
+2. Press **Save Note**, with or without a note. Save an empty note whenever you want a new quote.
+
+The image is saved as `/sleep.bmp` at the root of the SD card. To show it, set Sleep Screen to Custom on the reader.
+
+- **Warning:** This overwrites `/sleep.bmp`. If you use your own sleep image, move it into the `/sleep` folder before you press **Save Note**.
+- If Sleep Image is on too, a note with text takes priority and is drawn as the notebook page, and a quote is used only when the note is empty.
 
 ## Limits
 

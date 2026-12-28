@@ -1,482 +1,238 @@
 [
   {
-    "text": "Every mountain is, rightly considered, an invitation to climb.",
-    "author": "Henry van Dyke"
-  },
-  {
-    "text": "I am large, I contain multitudes.",
-    "author": "Walt Whitman"
-  },
-  {
-    "text": "Every joy is gain And gain is gain, however small.",
-    "author": "Robert Browning"
-  },
-  {
-    "text": "If I can stop one heart from breaking I shall not live in vain.",
-    "author": "Emily Dickinson"
-  },
-  {
-    "text": "The art of being wise is the art of knowing what to overlook.",
-    "author": "William James"
-  },
-  {
-    "text": "What's past is prologue.",
-    "author": "William Shakespeare"
-  },
-  {
-    "text": "Begin at once to live, and count each separate day as a separate life.",
-    "author": "Seneca"
-  },
-  {
-    "text": "Diligence is the mother of good luck.",
-    "author": "Benjamin Franklin"
-  },
-  {
-    "text": "Reflect upon your present blessings, of which every man has many.",
-    "author": "Charles Dickens"
-  },
-  {
-    "text": "It is hard to be brave when you're only a Very Small Animal.",
-    "author": "Piglet, Winnie-the-Pooh"
-  },
-  {
-    "text": "If you shed tears when you miss the sun, you also miss the stars.",
-    "author": "Rabindranath Tagore"
-  },
-  {
-    "text": "Men do not stumble over mountains, but over molehills.",
-    "author": "Confucius"
-  },
-  {
-    "text": "I would always rather be happy than dignified.",
-    "author": "Charlotte Brontë"
-  },
-  {
-    "text": "All the world's a stage, And all the men and women merely players.",
-    "author": "William Shakespeare"
-  },
-  {
-    "text": "In every walk with nature one receives far more than he seeks.",
-    "author": "John Muir"
-  },
-  {
-    "text": "Oh the things you can find If you don't stay behind!",
-    "author": "Dr. Seuss"
-  },
-  {
-    "text": "Life moves pretty fast. If you don't stop and look around once in a while, you could miss it.",
-    "author": "Ferris Bueller"
-  },
-  {
-    "text": "I'm not afraid of storms, for I'm learning how to sail my ship.",
-    "author": "Louisa May Alcott"
-  },
-  {
-    "text": "If one does not plow, there will be no harvest.",
-    "author": "Chinese proverb"
-  },
-  {
-    "text": "The only way to have a friend is to be one.",
-    "author": "Ralph Waldo Emerson"
-  },
-  {
-    "text": "While we are postponing, life speeds by.",
-    "author": "Seneca"
+    "text": "I love fools' experiments. I am always making them.",
+    "author": "Charles Darwin"
   },
   {
     "text": "Always do what you are afraid to do.",
     "author": "Ralph Waldo Emerson"
   },
   {
-    "text": "Hope is itself a species of happiness, and, perhaps, the chief happiness which this world affords.",
-    "author": "Samuel Johnson"
-  },
-  {
-    "text": "Little minds are tamed and subdued by misfortune; but great minds rise above it.",
-    "author": "Washington Irving"
-  },
-  {
-    "text": "Self-confidence is the first requisite to great undertakings.",
-    "author": "Samuel Johnson"
-  },
-  {
-    "text": "You certainly usually find something, if you look, but it is not always quite the something you were after.",
-    "author": "J. R. R. Tolkien, The Hobbit"
-  },
-  {
-    "text": "Hope springs eternal in the human breast.",
-    "author": "Alexander Pope"
-  },
-  {
-    "text": "Little strokes fell great oaks.",
-    "author": "Benjamin Franklin"
-  },
-  {
-    "text": "Two roads diverged in a wood, and I— I took the one less traveled by, And that has made all the difference.",
-    "author": "Robert Frost"
-  },
-  {
-    "text": "Act as if what you do makes a difference. It does.",
-    "author": "William James"
-  },
-  {
-    "text": "You always had the power my dear, you just had to learn it for yourself.",
-    "author": "Glinda, The Wizard of Oz"
-  },
-  {
-    "text": "One today is worth two tomorrows.",
-    "author": "Benjamin Franklin"
-  },
-  {
-    "text": "Do not take life too seriously. You will never get out of it alive.",
-    "author": "Elbert Hubbard"
-  },
-  {
-    "text": "Come forth into the light of things, Let Nature be your teacher.",
-    "author": "William Wordsworth"
-  },
-  {
-    "text": "A foolish consistency is the hobgoblin of little minds.",
-    "author": "Ralph Waldo Emerson"
-  },
-  {
-    "text": "Shall we make a new rule of life from tonight: always to try to be a little kinder than is necessary?",
-    "author": "J. M. Barrie"
-  },
-  {
-    "text": "Getting and spending, we lay waste our powers.",
-    "author": "William Wordsworth"
-  },
-  {
-    "text": "Yesterday is history, tomorrow is a mystery, but today is a gift. That's why it is called the present.",
-    "author": "Master Oogway, Kung Fu Panda"
-  },
-  {
-    "text": "There is nothing — absolutely nothing — half so much worth doing as simply messing about in boats.",
-    "author": "Kenneth Grahame"
-  },
-  {
-    "text": "Our labour preserves us from three great evils — weariness, vice, and want.",
-    "author": "Voltaire"
-  },
-  {
-    "text": "There is no charm equal to tenderness of heart.",
-    "author": "Jane Austen"
-  },
-  {
-    "text": "Better be wise by the misfortunes of others than by your own.",
-    "author": "Aesop"
-  },
-  {
-    "text": "Do the Duty which lies nearest thee, which thou knowest to be a Duty! Thy second Duty will already have become clearer.",
-    "author": "Thomas Carlyle"
-  },
-  {
-    "text": "Climb the mountains and get their good tidings.",
-    "author": "John Muir"
-  },
-  {
-    "text": "Hope is a good thing, maybe the best of things, and no good thing ever dies.",
-    "author": "Andy, The Shawshank Redemption"
-  },
-  {
-    "text": "Always do right. This will gratify some people, and astonish the rest.",
-    "author": "Mark Twain"
-  },
-  {
-    "text": "This above all: to thine own self be true.",
-    "author": "William Shakespeare"
-  },
-  {
-    "text": "Isn't it nice to think that tomorrow is a new day with no mistakes in it yet?",
-    "author": "L. M. Montgomery"
-  },
-  {
-    "text": "Here's looking at you, kid.",
-    "author": "Rick, Casablanca"
-  },
-  {
-    "text": "The reward of a thing well done is to have done it.",
-    "author": "Ralph Waldo Emerson"
-  },
-  {
-    "text": "To be what we are, and to become what we are capable of becoming, is the only end of life.",
-    "author": "Robert Louis Stevenson"
-  },
-  {
-    "text": "It is a rough road that leads to the heights of greatness.",
-    "author": "Seneca"
-  },
-  {
-    "text": "Even monkeys fall from trees.",
-    "author": "Japanese proverb"
-  },
-  {
-    "text": "I am no bird; and no net ensnares me: I am a free human being with an independent will.",
-    "author": "Charlotte Brontë"
-  },
-  {
-    "text": "Lost time is never found again.",
-    "author": "Benjamin Franklin"
-  },
-  {
-    "text": "Dost thou love life? Then do not squander time, for that is the stuff life is made of.",
-    "author": "Benjamin Franklin"
-  },
-  {
-    "text": "Experience is the name everyone gives to their mistakes.",
-    "author": "Oscar Wilde"
-  },
-  {
-    "text": "As you wish.",
-    "author": "Westley, The Princess Bride"
-  },
-  {
-    "text": "When you have faults, do not fear to abandon them.",
-    "author": "Confucius"
-  },
-  {
-    "text": "A journey of a thousand miles started with a first step.",
-    "author": "Laozi"
-  },
-  {
-    "text": "Carpe diem. Seize the day, boys. Make your lives extraordinary.",
-    "author": "Mr. Keating, Dead Poets Society"
-  },
-  {
-    "text": "You can't stay in your corner of the Forest waiting for others to come to you. You have to go to them sometimes.",
-    "author": "Winnie the Pooh"
-  },
-  {
-    "text": "Opportunity is missed by most people because it is dressed in overalls and looks like work.",
-    "author": "Thomas Edison"
-  },
-  {
-    "text": "Let your life lightly dance on the edges of Time like dew on the tip of a leaf.",
-    "author": "Rabindranath Tagore"
-  },
-  {
-    "text": "Have a heart that never hardens, and a temper that never tires, and a touch that never hurts.",
-    "author": "Charles Dickens"
-  },
-  {
-    "text": "It's no use going back to yesterday, because I was a different person then.",
-    "author": "Lewis Carroll"
-  },
-  {
-    "text": "There's no place like home.",
-    "author": "Dorothy, The Wizard of Oz"
-  },
-  {
-    "text": "To strive, to seek, to find, and not to yield.",
-    "author": "Alfred, Lord Tennyson"
-  },
-  {
-    "text": "I love fools' experiments. I am always making them.",
-    "author": "Charles Darwin"
-  },
-  {
-    "text": "Even castles in the sky can do with a fresh coat of paint.",
-    "author": "Haruki Murakami"
-  },
-  {
-    "text": "The best way out is always through.",
-    "author": "Robert Frost"
-  },
-  {
-    "text": "The whole world before you, and a horizon that's always changing!",
-    "author": "Kenneth Grahame"
-  },
-  {
-    "text": "Hope is a good breakfast, but it is a bad supper.",
-    "author": "Francis Bacon"
-  },
-  {
-    "text": "Life appears to me too short to be spent in nursing animosity, or registering wrongs.",
-    "author": "Charlotte Brontë"
-  },
-  {
-    "text": "Fall down seven times, get up eight.",
-    "author": "Japanese proverb"
-  },
-  {
-    "text": "Before a man can do things there must be things he will not do.",
-    "author": "Mencius"
+    "text": "Step by step walk the thousand-mile road.",
+    "author": "Miyamoto Musashi"
   },
   {
     "text": "Alas for those that never sing, But die with all their music in them!",
     "author": "Oliver Wendell Holmes Sr."
   },
   {
-    "text": "To live is the rarest thing in the world. Most people exist, that is all.",
-    "author": "Oscar Wilde"
+    "text": "One today is worth two tomorrows.",
+    "author": "Benjamin Franklin"
   },
   {
-    "text": "No matter what anybody tells you, words and ideas can change the world.",
-    "author": "Mr. Keating, Dead Poets Society"
+    "text": "Sorry I'm late, I'm afraid I got lost on the path of life.",
+    "author": "Kakashi, Naruto"
   },
   {
-    "text": "To attain knowledge, add things every day. To attain wisdom, remove things every day.",
-    "author": "Laozi"
+    "text": "Genius is one percent inspiration, ninety-nine percent perspiration.",
+    "author": "Thomas Edison"
   },
   {
-    "text": "No act of kindness, no matter how small, is ever wasted.",
-    "author": "Aesop"
-  },
-  {
-    "text": "The mountains are calling and I must go.",
-    "author": "John Muir"
-  },
-  {
-    "text": "Things do not change; we change.",
-    "author": "Henry David Thoreau"
-  },
-  {
-    "text": "A person's a person, no matter how small.",
-    "author": "Dr. Seuss"
+    "text": "Men do not stumble over mountains, but over molehills.",
+    "author": "Confucius"
   },
   {
     "text": "How sweet to be a cloud floating in the blue!",
     "author": "Winnie the Pooh"
   },
   {
-    "text": "There is no failure except in no longer trying.",
-    "author": "Elbert Hubbard"
+    "text": "Knowledge will give you power, but character respect.",
+    "author": "Bruce Lee"
   },
   {
-    "text": "Rather than love, than money, than fame, give me truth.",
-    "author": "Henry David Thoreau"
+    "text": "First learn stand, then learn fly.",
+    "author": "Mr. Miyagi, The Karate Kid"
   },
   {
-    "text": "You have brains in your head. You have feet in your shoes. You can steer yourself any direction you choose.",
-    "author": "Dr. Seuss"
+    "text": "Mastering others is strength; mastering yourself is true power.",
+    "author": "Laozi"
   },
   {
-    "text": "Remember, no man is a failure who has friends.",
-    "author": "Clarence, It's a Wonderful Life"
+    "text": "If Winter comes, can Spring be far behind?",
+    "author": "Percy Bysshe Shelley"
+  },
+  {
+    "text": "Begin at once to live, and count each separate day as a separate life.",
+    "author": "Seneca"
+  },
+  {
+    "text": "You can either run from it, or learn from it.",
+    "author": "Rafiki, The Lion King"
+  },
+  {
+    "text": "Optimism is the faith that leads to achievement; nothing can be done without hope.",
+    "author": "Helen Keller"
+  },
+  {
+    "text": "The whole world before you, and a horizon that's always changing!",
+    "author": "Kenneth Grahame"
   },
   {
     "text": "Our doubts are traitors, And make us lose the good we oft might win, By fearing to attempt.",
     "author": "William Shakespeare"
   },
   {
-    "text": "To infinity and beyond!",
-    "author": "Buzz Lightyear, Toy Story"
-  },
-  {
-    "text": "The great thing in this world is not so much where we stand as in what direction we are moving.",
-    "author": "Oliver Wendell Holmes Sr."
-  },
-  {
-    "text": "We suffer more often in imagination than in reality.",
-    "author": "Seneca"
-  },
-  {
-    "text": "Let us cultivate our garden.",
-    "author": "Voltaire"
-  },
-  {
-    "text": "Not I, not any one else can travel that road for you, You must travel it for yourself.",
-    "author": "Walt Whitman"
-  },
-  {
-    "text": "Just keep swimming, just keep swimming.",
-    "author": "Dory, Finding Nemo"
-  },
-  {
-    "text": "One often meets his destiny on the road he takes to avoid it.",
-    "author": "Master Oogway, Kung Fu Panda"
-  },
-  {
-    "text": "'Tis better to have loved and lost than never to have loved at all.",
-    "author": "Alfred, Lord Tennyson"
-  },
-  {
-    "text": "We are all in the gutter, but some of us are looking at the stars.",
-    "author": "Oscar Wilde"
-  },
-  {
-    "text": "Believe that life is worth living, and your belief will help create the fact.",
-    "author": "William James"
-  },
-  {
-    "text": "You can't cross the sea merely by standing and staring at the water.",
-    "author": "Rabindranath Tagore"
-  },
-  {
-    "text": "Forget the years, forget distinctions. Leap into the boundless and make it your home!",
-    "author": "Zhuangzi"
-  },
-  {
-    "text": "Reading maketh a full man; conference a ready man; and writing an exact man.",
-    "author": "Francis Bacon"
-  },
-  {
-    "text": "Think three times before you move.",
-    "author": "Chinese proverb"
-  },
-  {
-    "text": "Progress is the law of life: man is not Man as yet.",
-    "author": "Robert Browning"
-  },
-  {
     "text": "The greatest mistake you can make in life is to be continually fearing you will make one.",
     "author": "Elbert Hubbard"
   },
   {
-    "text": "Those who bring sunshine into the lives of others cannot keep it from themselves.",
-    "author": "J. M. Barrie"
-  },
-  {
-    "text": "Night's darkness is a bag that bursts with the gold of the dawn.",
-    "author": "Rabindranath Tagore"
-  },
-  {
-    "text": "A frog in a well does not know the great ocean.",
-    "author": "Japanese proverb"
-  },
-  {
-    "text": "Into each life some rain must fall.",
-    "author": "Henry Wadsworth Longfellow"
-  },
-  {
-    "text": "Whenever you find yourself on the side of the majority, it is time to pause and reflect.",
-    "author": "Mark Twain"
-  },
-  {
-    "text": "How vain it is to sit down to write when you have not stood up to live.",
-    "author": "Henry David Thoreau"
-  },
-  {
-    "text": "We never understand how little we need in this world until we know the loss of it.",
-    "author": "J. M. Barrie"
-  },
-  {
-    "text": "Friendship is always a sweet responsibility, never an opportunity.",
-    "author": "Kahlil Gibran"
-  },
-  {
-    "text": "What do we live for, if it is not to make life less difficult to each other?",
-    "author": "George Eliot"
-  },
-  {
-    "text": "Never leave that till tomorrow which you can do today.",
-    "author": "Benjamin Franklin"
-  },
-  {
-    "text": "Chance favors only the prepared mind.",
-    "author": "Louis Pasteur"
+    "text": "There is no charm equal to tenderness of heart.",
+    "author": "Jane Austen"
   },
   {
     "text": "Nothing great was ever achieved without enthusiasm.",
     "author": "Ralph Waldo Emerson"
   },
   {
-    "text": "There is no duty we so much underrate as the duty of being happy.",
-    "author": "Robert Louis Stevenson"
+    "text": "The best way out is always through.",
+    "author": "Robert Frost"
   },
   {
-    "text": "Wag the world how it will, Leaves must be green in spring.",
+    "text": "Think lightly of yourself and deeply of the world.",
+    "author": "Miyamoto Musashi"
+  },
+  {
+    "text": "A person's a person, no matter how small.",
+    "author": "Dr. Seuss"
+  },
+  {
+    "text": "Life is given to us, we earn it by giving it.",
+    "author": "Rabindranath Tagore"
+  },
+  {
+    "text": "Pride is not the opposite of shame, but its source.",
+    "author": "Iroh, The Last Airbender"
+  },
+  {
+    "text": "Hope is itself a species of happiness, and, perhaps, the chief happiness which this world affords.",
+    "author": "Samuel Johnson"
+  },
+  {
+    "text": "You can't cross the sea merely by standing and staring at the water.",
+    "author": "Rabindranath Tagore"
+  },
+  {
+    "text": "Hope is a good breakfast, but it is a bad supper.",
+    "author": "Francis Bacon"
+  },
+  {
+    "text": "Don't be afraid to make a mistake. But make sure you don't make the same mistake twice.",
+    "author": "Akio Morita"
+  },
+  {
+    "text": "To make something special, you just have to believe it is special.",
+    "author": "Mr. Ping, Kung Fu Panda"
+  },
+  {
+    "text": "A goal is not always meant to be reached, it often serves simply as something to aim at.",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "Little minds are tamed and subdued by misfortune; but great minds rise above it.",
+    "author": "Washington Irving"
+  },
+  {
+    "text": "Half of what I say is meaningless, but I say it so that the other half may reach you.",
+    "author": "Kahlil Gibran"
+  },
+  {
+    "text": "'Tis better to have loved and lost than never to have loved at all.",
+    "author": "Alfred, Lord Tennyson"
+  },
+  {
+    "text": "The only way to have a friend is to be one.",
+    "author": "Ralph Waldo Emerson"
+  },
+  {
+    "text": "Yesterday is history, tomorrow is a mystery, but today is a gift. That's why it is called the present.",
+    "author": "Oogway, Kung Fu Panda"
+  },
+  {
+    "text": "Rather than love, than money, than fame, give me truth.",
+    "author": "Henry David Thoreau"
+  },
+  {
+    "text": "Here's looking at you, kid.",
+    "author": "Rick, Casablanca"
+  },
+  {
+    "text": "Experience is the name everyone gives to their mistakes.",
+    "author": "Oscar Wilde"
+  },
+  {
+    "text": "You continue to learn more and more about yourself every day.",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "You have brains in your head. You have feet in your shoes. You can steer yourself any direction you choose.",
+    "author": "Dr. Seuss"
+  },
+  {
+    "text": "In life, what more can you ask for than to be real?",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "It's kind of fun to do the impossible.",
+    "author": "Walt Disney"
+  },
+  {
+    "text": "While we are postponing, life speeds by.",
+    "author": "Seneca"
+  },
+  {
+    "text": "The great thing in this world is not so much where we stand as in what direction we are moving.",
+    "author": "Oliver Wendell Holmes Sr."
+  },
+  {
+    "text": "A scholar who loves comfort is not worthy of the name.",
+    "author": "Confucius"
+  },
+  {
+    "text": "Just keep swimming, just keep swimming.",
+    "author": "Dory, Finding Nemo"
+  },
+  {
+    "text": "A happy life consists not in the absence, but in the mastery of hardships.",
+    "author": "Helen Keller"
+  },
+  {
+    "text": "The clearest way into the Universe is through a forest wilderness.",
+    "author": "John Muir"
+  },
+  {
+    "text": "It is in general the unexplored that attracts us.",
+    "author": "Murasaki Shikibu"
+  },
+  {
+    "text": "Reading maketh a full man; conference a ready man; and writing an exact man.",
+    "author": "Francis Bacon"
+  },
+  {
+    "text": "Use only that which works, and take it from any place you can find it.",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "You always had the power my dear, you just had to learn it for yourself.",
+    "author": "Glinda, The Wizard of Oz"
+  },
+  {
+    "text": "I'm only brave when I have to be.",
+    "author": "Mufasa, The Lion King"
+  },
+  {
+    "text": "It is only with the heart that one can see rightly; what is essential is invisible to the eye.",
+    "author": "Antoine de Saint-Exupéry"
+  },
+  {
+    "text": "A thing of beauty is a joy for ever.",
+    "author": "John Keats"
+  },
+  {
+    "text": "What you habitually think largely determines what you will ultimately become.",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "It is hard to be finite upon an infinite subject, and all subjects are infinite.",
     "author": "Herman Melville"
   },
   {
@@ -484,119 +240,563 @@
     "author": "William Shakespeare"
   },
   {
-    "text": "It is not enough to be industrious; so are the ants. What are you industrious about?",
-    "author": "Henry David Thoreau"
+    "text": "Dost thou love life? Then do not squander time, for that is the stuff life is made of.",
+    "author": "Benjamin Franklin"
   },
   {
-    "text": "Reading ten thousand books is not as useful as traveling ten thousand miles.",
-    "author": "Chinese proverb"
-  },
-  {
-    "text": "Genius is one percent inspiration, ninety-nine percent perspiration.",
-    "author": "Thomas Edison"
-  },
-  {
-    "text": "A thing of beauty is a joy for ever.",
-    "author": "John Keats"
-  },
-  {
-    "text": "Seldom, very seldom, does complete truth belong to any human disclosure.",
-    "author": "Jane Austen"
-  },
-  {
-    "text": "Nothing ever becomes real till it is experienced.",
-    "author": "John Keats"
-  },
-  {
-    "text": "Knowledge comes, but wisdom lingers.",
-    "author": "Alfred, Lord Tennyson"
-  },
-  {
-    "text": "A man who dares to waste one hour of time has not discovered the value of life.",
-    "author": "Charles Darwin"
-  },
-  {
-    "text": "Why, sometimes I've believed as many as six impossible things before breakfast.",
-    "author": "Lewis Carroll"
-  },
-  {
-    "text": "Everyone thinks of changing the world, but no one thinks of changing himself.",
-    "author": "Leo Tolstoy"
-  },
-  {
-    "text": "My Mama always said you've got to put the past behind you before you can move on.",
-    "author": "Forrest Gump (film)"
-  },
-  {
-    "text": "First learn balance. Balance good, karate good, everything good.",
-    "author": "Mr. Miyagi, The Karate Kid"
-  },
-  {
-    "text": "It is hard to be finite upon an infinite subject, and all subjects are infinite.",
-    "author": "Herman Melville"
-  },
-  {
-    "text": "The web of our life is of a mingled yarn, good and ill together.",
+    "text": "All the world's a stage, And all the men and women merely players.",
     "author": "William Shakespeare"
   },
   {
-    "text": "My Momma always said life was like a box of chocolates. You never know what you're gonna get.",
-    "author": "Forrest Gump (film)"
-  },
-  {
-    "text": "When the fight begins within himself, A man's worth something.",
-    "author": "Robert Browning"
-  },
-  {
-    "text": "The strongest of all warriors are these two — Time and Patience.",
-    "author": "Leo Tolstoy"
+    "text": "I'm not afraid of storms, for I'm learning how to sail my ship.",
+    "author": "Louisa May Alcott"
   },
   {
     "text": "He who knows that enough is enough will always have enough.",
     "author": "Laozi"
   },
   {
-    "text": "Against the assault of laughter nothing can stand.",
+    "text": "Little strokes fell great oaks.",
+    "author": "Benjamin Franklin"
+  },
+  {
+    "text": "There is nothing — absolutely nothing — half so much worth doing as simply messing about in boats.",
+    "author": "Kenneth Grahame"
+  },
+  {
+    "text": "Sharing tea with a fascinating stranger is one of life's true delights.",
+    "author": "Iroh, The Last Airbender"
+  },
+  {
+    "text": "When the fight begins within himself, A man's worth something.",
+    "author": "Robert Browning"
+  },
+  {
+    "text": "Forget the years, forget distinctions. Leap into the boundless and make it your home!",
+    "author": "Zhuangzi"
+  },
+  {
+    "text": "I do not like to repeat successes, I like to go on to other things.",
+    "author": "Walt Disney"
+  },
+  {
+    "text": "A journey of a thousand miles started with a first step.",
+    "author": "Laozi"
+  },
+  {
+    "text": "First learn balance. Balance good, karate good, everything good.",
+    "author": "Mr. Miyagi, The Karate Kid"
+  },
+  {
+    "text": "The reward of a thing well done is to have done it.",
+    "author": "Ralph Waldo Emerson"
+  },
+  {
+    "text": "Every mountain is, rightly considered, an invitation to climb.",
+    "author": "Henry van Dyke"
+  },
+  {
+    "text": "Getting and spending, we lay waste our powers.",
+    "author": "William Wordsworth"
+  },
+  {
+    "text": "Every joy is gain And gain is gain, however small.",
+    "author": "Robert Browning"
+  },
+  {
+    "text": "Before everything else, getting ready is the secret of success.",
+    "author": "Henry Ford"
+  },
+  {
+    "text": "Alone we can do so little. Together we can do so much.",
+    "author": "Helen Keller"
+  },
+  {
+    "text": "It is hard to be brave when you're only a Very Small Animal.",
+    "author": "Piglet, Winnie-the-Pooh"
+  },
+  {
+    "text": "A mind all logic is like a knife all blade. It makes the hand bleed that uses it.",
+    "author": "Rabindranath Tagore"
+  },
+  {
+    "text": "Do or do not. There is no try.",
+    "author": "Yoda, Star Wars"
+  },
+  {
+    "text": "We are all in the gutter, but some of us are looking at the stars.",
+    "author": "Oscar Wilde"
+  },
+  {
+    "text": "Enjoy every minute of life. Never second-guess life.",
+    "author": "Michael Jordan"
+  },
+  {
+    "text": "It's no use going back to yesterday, because I was a different person then.",
+    "author": "Lewis Carroll"
+  },
+  {
+    "text": "There is no failure except in no longer trying.",
+    "author": "Elbert Hubbard"
+  },
+  {
+    "text": "Simba, being brave doesn't mean you go looking for trouble.",
+    "author": "Mufasa, The Lion King"
+  },
+  {
+    "text": "You cannot speak of ocean to a well-frog.",
+    "author": "Zhuangzi"
+  },
+  {
+    "text": "If you're in pitch blackness, all you can do is sit tight until your eyes get used to the dark.",
+    "author": "Haruki Murakami"
+  },
+  {
+    "text": "If I can stop one heart from breaking I shall not live in vain.",
+    "author": "Emily Dickinson"
+  },
+  {
+    "text": "Hope springs eternal in the human breast.",
+    "author": "Alexander Pope"
+  },
+  {
+    "text": "If your confusion leads you in the right direction, the results can be uncommonly rewarding.",
+    "author": "Haruki Murakami"
+  },
+  {
+    "text": "We suffer more often in imagination than in reality.",
+    "author": "Seneca"
+  },
+  {
+    "text": "People need money, but they also want to be happy in their work and proud of it.",
+    "author": "Akio Morita"
+  },
+  {
+    "text": "The art of being wise is the art of knowing what to overlook.",
+    "author": "William James"
+  },
+  {
+    "text": "Diligence is the mother of good luck.",
+    "author": "Benjamin Franklin"
+  },
+  {
+    "text": "Night's darkness is a bag that bursts with the gold of the dawn.",
+    "author": "Rabindranath Tagore"
+  },
+  {
+    "text": "It is a rough road that leads to the heights of greatness.",
+    "author": "Seneca"
+  },
+  {
+    "text": "Climb the mountains and get their good tidings.",
+    "author": "John Muir"
+  },
+  {
+    "text": "Look inside yourself and recognize that change starts with you.",
+    "author": "Judy Hopps, Zootopia"
+  },
+  {
+    "text": "Nothing ever becomes real till it is experienced.",
+    "author": "John Keats"
+  },
+  {
+    "text": "My Momma always said life was like a box of chocolates. You never know what you're gonna get.",
+    "author": "Forrest Gump (film)"
+  },
+  {
+    "text": "Better be wise by the misfortunes of others than by your own.",
+    "author": "Aesop"
+  },
+  {
+    "text": "Not I, not any one else can travel that road for you, You must travel it for yourself.",
+    "author": "Walt Whitman"
+  },
+  {
+    "text": "You can't stay in your corner of the Forest waiting for others to come to you. You have to go to them sometimes.",
+    "author": "Winnie the Pooh"
+  },
+  {
+    "text": "The web of our life is of a mingled yarn, good and ill together.",
+    "author": "William Shakespeare"
+  },
+  {
+    "text": "You have the gift of perseverance, and that's what makes you a genius too.",
+    "author": "Might Guy, Naruto"
+  },
+  {
+    "text": "Your story may not have such a happy beginning, but that doesn't make you who you are.",
+    "author": "Soothsayer, Kung Fu Panda 2"
+  },
+  {
+    "text": "I never go back on my word.",
+    "author": "Naruto Uzumaki"
+  },
+  {
+    "text": "To strive, to seek, to find, and not to yield.",
+    "author": "Alfred, Lord Tennyson"
+  },
+  {
+    "text": "No act of kindness, no matter how small, is ever wasted.",
+    "author": "Aesop"
+  },
+  {
+    "text": "Always do right. This will gratify some people, and astonish the rest.",
     "author": "Mark Twain"
   },
   {
-    "text": "There's a time for daring and there's a time for caution, and a wise man understands which is called for.",
-    "author": "Mr. Keating, Dead Poets Society"
+    "text": "Even castles in the sky can do with a fresh coat of paint.",
+    "author": "Haruki Murakami"
+  },
+  {
+    "text": "Two roads diverged in a wood, and I— I took the one less traveled by, And that has made all the difference.",
+    "author": "Robert Frost"
+  },
+  {
+    "text": "Have a heart that never hardens, and a temper that never tires, and a touch that never hurts.",
+    "author": "Charles Dickens"
+  },
+  {
+    "text": "Our labour preserves us from three great evils — weariness, vice, and want.",
+    "author": "Voltaire"
+  },
+  {
+    "text": "Life is a winking light in the darkness.",
+    "author": "Nausicaä, Valley of the Wind"
+  },
+  {
+    "text": "To be what we are, and to become what we are capable of becoming, is the only end of life.",
+    "author": "Robert Louis Stevenson"
   },
   {
     "text": "To be great is to be misunderstood.",
     "author": "Ralph Waldo Emerson"
   },
   {
-    "text": "The clearest way into the Universe is through a forest wilderness.",
-    "author": "John Muir"
+    "text": "The roots below the earth claim no rewards for making the branches fruitful.",
+    "author": "Rabindranath Tagore"
   },
   {
-    "text": "It is only with the heart that one can see rightly; what is essential is invisible to the eye.",
-    "author": "Antoine de Saint-Exupéry"
+    "text": "You should learn from your competitor, but never copy.",
+    "author": "Jack Ma"
   },
   {
-    "text": "If Winter comes, can Spring be far behind?",
-    "author": "Percy Bysshe Shelley"
+    "text": "To live is the rarest thing in the world. Most people exist, that is all.",
+    "author": "Oscar Wilde"
   },
   {
-    "text": "Look not mournfully into the Past. It comes not back again.",
-    "author": "Henry Wadsworth Longfellow"
+    "text": "One often meets his destiny on the road he takes to avoid it.",
+    "author": "Oogway, Kung Fu Panda"
+  },
+  {
+    "text": "Come forth into the light of things, Let Nature be your teacher.",
+    "author": "William Wordsworth"
+  },
+  {
+    "text": "To attain knowledge, add things every day. To attain wisdom, remove things every day.",
+    "author": "Laozi"
+  },
+  {
+    "text": "Nothing is particularly hard if you subdivide it into small jobs.",
+    "author": "Henry Ford"
+  },
+  {
+    "text": "Oh the things you can find If you don't stay behind!",
+    "author": "Dr. Seuss"
+  },
+  {
+    "text": "What do we live for, if it is not to make life less difficult to each other?",
+    "author": "George Eliot"
   },
   {
     "text": "Progress lies not in enhancing what is, but in advancing toward what will be.",
     "author": "Kahlil Gibran"
   },
   {
-    "text": "A scholar who loves comfort is not worthy of the name.",
-    "author": "Confucius"
+    "text": "The strongest of all warriors are these two — Time and Patience.",
+    "author": "Leo Tolstoy"
   },
   {
-    "text": "Half of what I say is meaningless, but I say it so that the other half may reach you.",
+    "text": "There is no duty we so much underrate as the duty of being happy.",
+    "author": "Robert Louis Stevenson"
+  },
+  {
+    "text": "I would always rather be happy than dignified.",
+    "author": "Charlotte Brontë"
+  },
+  {
+    "text": "When a person has something precious that they want to protect, then they become genuinely strong.",
+    "author": "Haku, Naruto"
+  },
+  {
+    "text": "He who pursues fame at the risk of losing his self is not a scholar.",
+    "author": "Zhuangzi"
+  },
+  {
+    "text": "How vain it is to sit down to write when you have not stood up to live.",
+    "author": "Henry David Thoreau"
+  },
+  {
+    "text": "Seldom, very seldom, does complete truth belong to any human disclosure.",
+    "author": "Jane Austen"
+  },
+  {
+    "text": "Shall we make a new rule of life from tonight: always to try to be a little kinder than is necessary?",
+    "author": "J. M. Barrie"
+  },
+  {
+    "text": "Remember, no man is a failure who has friends.",
+    "author": "Clarence, It's a Wonderful Life"
+  },
+  {
+    "text": "When you do make a mistake you have the guts to pick yourself up and keep trying.",
+    "author": "Hinata, Naruto"
+  },
+  {
+    "text": "There is just news. There is no good or bad.",
+    "author": "Oogway, Kung Fu Panda"
+  },
+  {
+    "text": "Friendship is always a sweet responsibility, never an opportunity.",
     "author": "Kahlil Gibran"
   },
   {
-    "text": "If you're in pitch blackness, all you can do is sit tight until your eyes get used to the dark.",
-    "author": "Haruki Murakami"
+    "text": "Do the Duty which lies nearest thee, which thou knowest to be a Duty! Thy second Duty will already have become clearer.",
+    "author": "Thomas Carlyle"
+  },
+  {
+    "text": "Do not regret what you have done.",
+    "author": "Miyamoto Musashi"
+  },
+  {
+    "text": "Make at least one definite move daily toward your goal.",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "If you don't give up, you still have a chance to win. Giving up is a great failure.",
+    "author": "Jack Ma"
+  },
+  {
+    "text": "Everyone thinks of changing the world, but no one thinks of changing himself.",
+    "author": "Leo Tolstoy"
+  },
+  {
+    "text": "Look not mournfully into the Past. It comes not back again.",
+    "author": "Henry Wadsworth Longfellow"
+  },
+  {
+    "text": "Accept everything just the way it is.",
+    "author": "Miyamoto Musashi"
+  },
+  {
+    "text": "Against the assault of laughter nothing can stand.",
+    "author": "Mark Twain"
+  },
+  {
+    "text": "Running water never grows stale. So you just have to keep on flowing.",
+    "author": "Bruce Lee"
+  },
+  {
+    "text": "Chance favors only the prepared mind.",
+    "author": "Louis Pasteur"
+  },
+  {
+    "text": "A man who dares to waste one hour of time has not discovered the value of life.",
+    "author": "Charles Darwin"
+  },
+  {
+    "text": "No matter how strong you are, there will always be someone stronger who comes along.",
+    "author": "Mr. Popo, Dragon Ball"
+  },
+  {
+    "text": "All our dreams can come true if we have the courage to pursue them.",
+    "author": "Walt Disney"
+  },
+  {
+    "text": "Those who abandon their friends are worse than scum.",
+    "author": "Kakashi, Naruto"
+  },
+  {
+    "text": "Never leave that till tomorrow which you can do today.",
+    "author": "Benjamin Franklin"
+  },
+  {
+    "text": "In every walk with nature one receives far more than he seeks.",
+    "author": "John Muir"
+  },
+  {
+    "text": "Let your life lightly dance on the edges of Time like dew on the tip of a leaf.",
+    "author": "Rabindranath Tagore"
+  },
+  {
+    "text": "Believe that life is worth living, and your belief will help create the fact.",
+    "author": "William James"
+  },
+  {
+    "text": "In the darkest times, hope is something you give yourself.",
+    "author": "Iroh, The Last Airbender"
+  },
+  {
+    "text": "Limits, like fears, are often just an illusion.",
+    "author": "Michael Jordan"
+  },
+  {
+    "text": "Reflect upon your present blessings, of which every man has many.",
+    "author": "Charles Dickens"
+  },
+  {
+    "text": "You certainly usually find something, if you look, but it is not always quite the something you were after.",
+    "author": "J. R. R. Tolkien, The Hobbit"
+  },
+  {
+    "text": "There's no place like home.",
+    "author": "Dorothy, The Wizard of Oz"
+  },
+  {
+    "text": "All the effort is pointless if you don't believe in yourself!",
+    "author": "Might Guy, Naruto"
+  },
+  {
+    "text": "Whenever you find yourself on the side of the majority, it is time to pause and reflect.",
+    "author": "Mark Twain"
+  },
+  {
+    "text": "This above all: to thine own self be true.",
+    "author": "William Shakespeare"
+  },
+  {
+    "text": "The most precious thing in life is its uncertainty.",
+    "author": "Yoshida Kenkō"
+  },
+  {
+    "text": "I am no bird; and no net ensnares me: I am a free human being with an independent will.",
+    "author": "Charlotte Brontë"
+  },
+  {
+    "text": "Act as if what you do makes a difference. It does.",
+    "author": "William James"
+  },
+  {
+    "text": "If you shed tears when you miss the sun, you also miss the stars.",
+    "author": "Rabindranath Tagore"
+  },
+  {
+    "text": "To see with eyes unclouded by hate.",
+    "author": "Ashitaka, Princess Mononoke"
+  },
+  {
+    "text": "A foolish consistency is the hobgoblin of little minds.",
+    "author": "Ralph Waldo Emerson"
+  },
+  {
+    "text": "Self-confidence is the first requisite to great undertakings.",
+    "author": "Samuel Johnson"
+  },
+  {
+    "text": "Let us cultivate our garden.",
+    "author": "Voltaire"
+  },
+  {
+    "text": "Why, sometimes I've believed as many as six impossible things before breakfast.",
+    "author": "Lewis Carroll"
+  },
+  {
+    "text": "The mountains are calling and I must go.",
+    "author": "John Muir"
+  },
+  {
+    "text": "It is important to draw wisdom from many different places.",
+    "author": "Iroh, The Last Airbender"
+  },
+  {
+    "text": "Knowing others is intelligence; knowing yourself is true wisdom.",
+    "author": "Laozi"
+  },
+  {
+    "text": "We never understand how little we need in this world until we know the loss of it.",
+    "author": "J. M. Barrie"
+  },
+  {
+    "text": "It is difficult to know yourself if you do not know others.",
+    "author": "Miyamoto Musashi"
+  },
+  {
+    "text": "I am large, I contain multitudes.",
+    "author": "Walt Whitman"
+  },
+  {
+    "text": "The flower that blooms in adversity is the most rare and beautiful of all.",
+    "author": "The Emperor, Mulan"
+  },
+  {
+    "text": "Into each life some rain must fall.",
+    "author": "Henry Wadsworth Longfellow"
+  },
+  {
+    "text": "Do not take life too seriously. You will never get out of it alive.",
+    "author": "Elbert Hubbard"
+  },
+  {
+    "text": "Life appears to me too short to be spent in nursing animosity, or registering wrongs.",
+    "author": "Charlotte Brontë"
+  },
+  {
+    "text": "It is not enough to be industrious; so are the ants. What are you industrious about?",
+    "author": "Henry David Thoreau"
+  },
+  {
+    "text": "My Mama always said you've got to put the past behind you before you can move on.",
+    "author": "Forrest Gump (film)"
+  },
+  {
+    "text": "Opportunity is missed by most people because it is dressed in overalls and looks like work.",
+    "author": "Thomas Edison"
+  },
+  {
+    "text": "Life moves pretty fast. If you don't stop and look around once in a while, you could miss it.",
+    "author": "Ferris Bueller"
+  },
+  {
+    "text": "Things do not change; we change.",
+    "author": "Henry David Thoreau"
+  },
+  {
+    "text": "Man who catch fly with chopsticks accomplish anything.",
+    "author": "Mr. Miyagi, The Karate Kid"
+  },
+  {
+    "text": "Wag the world how it will, Leaves must be green in spring.",
+    "author": "Herman Melville"
+  },
+  {
+    "text": "Lost time is never found again.",
+    "author": "Benjamin Franklin"
+  },
+  {
+    "text": "Before a man can do things there must be things he will not do.",
+    "author": "Mencius"
+  },
+  {
+    "text": "If you completely forget your name, you'll never find your way back home.",
+    "author": "Haku, Spirited Away"
+  },
+  {
+    "text": "Isn't it nice to think that tomorrow is a new day with no mistakes in it yet?",
+    "author": "L. M. Montgomery"
+  },
+  {
+    "text": "Those who bring sunshine into the lives of others cannot keep it from themselves.",
+    "author": "J. M. Barrie"
+  },
+  {
+    "text": "Progress is the law of life: man is not Man as yet.",
+    "author": "Robert Browning"
+  },
+  {
+    "text": "When you have faults, do not fear to abandon them.",
+    "author": "Confucius"
+  },
+  {
+    "text": "Knowledge comes, but wisdom lingers.",
+    "author": "Alfred, Lord Tennyson"
   }
 ]

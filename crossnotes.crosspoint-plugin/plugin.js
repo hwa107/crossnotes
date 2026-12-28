@@ -27,7 +27,6 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
 
   /* Status: the one message line, shared by the note and the settings */
   .crossnotes-status {
-    box-sizing: border-box;
     margin: 16px 0 0;
     padding: 10px 14px;
     border: 1px solid;
@@ -64,19 +63,15 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     font-size: 17px
   }
 
-  /* Options: one row each, greyed out while the sleep image is off */
+  /* Options: one row each */
   .crossnotes-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     padding: 8px 0
   }
-  .crossnotes-settings .setting-name {
-    font-size: 14px;
-    font-weight: 500
-  }
-  .crossnotes-off .crossnotes-dim {
-    opacity: .5
+  .crossnotes-required {
+    color: var(--danger-color)
   }
 
   /* Options: the on/off switch */
@@ -97,7 +92,6 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
 
   /* Options: the screen size list */
   #plugin-container .crossnotes-settings select {
-    width: auto;
     min-height: 30px;
     padding: 4px 30px 4px 10px;
     font-size: 13px
@@ -162,11 +156,21 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
   container.innerHTML = `
     <style>${CSS}</style>
     <h2>CrossNotes</h2>
-    <textarea class="crossnotes-area" rows="10"></textarea>
+    <textarea class="crossnotes-area" rows="15"></textarea>
     <button class="crossnotes-btn save-btn">Save Note</button>
     <p class="crossnotes-status"></p>
     <section class="crossnotes-settings">
       <h3>Settings</h3>
+      <div class="crossnotes-row">
+        <label class="setting-name" for="crossnotes-screen">Screen Size <span class="crossnotes-required">*</span></label>
+        <span class="setting-control">
+          <select id="crossnotes-screen" class="crossnotes-screen" required>
+            <option value="">Choose…</option>
+            ${SCREEN_OPTIONS}
+          </select>
+        </span>
+        <p class="crossnotes-hint">Your reader's screen size, X4 is 480 x 800 and X3 is 528 x 792.</p>
+      </div>
       <div class="crossnotes-row">
         <label class="setting-name" for="crossnotes-sleep-image">Sleep Image</label>
         <span class="setting-control">
@@ -177,39 +181,42 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
         </span>
         <p class="crossnotes-hint">
           <span class="crossnotes-warn">This will overwrite your /sleep.bmp!</span>
-          Saving a note replaces or removes it, so please move your own sleep image into the /sleep folder first.
+          Saving a note replaces the sleep image file /sleep.bmp, or removes it when Sleep Image and Random Quotes are both off, so please move your own sleep image into the /sleep folder first.
         </p>
       </div>
-      <div class="crossnotes-row crossnotes-dim">
-        <label class="setting-name" for="crossnotes-screen">Screen Size</label>
-        <span class="setting-control">
-          <select id="crossnotes-screen" class="crossnotes-screen" disabled>
-            <option value="">Choose…</option>
-            ${SCREEN_OPTIONS}
-          </select>
-        </span>
-        <p class="crossnotes-hint">Your reader's screen size, X4 is 480 x 800 and X3 is 528 x 792.</p>
-      </div>
-      <div class="crossnotes-row crossnotes-dim">
+      <div class="crossnotes-row">
         <label class="setting-name" for="crossnotes-random-quotes">Random Quotes</label>
         <span class="setting-control">
           <label class="toggle-switch">
-            <input type="checkbox" id="crossnotes-random-quotes" class="crossnotes-random-quotes" disabled>
+            <input type="checkbox" id="crossnotes-random-quotes" class="crossnotes-random-quotes">
             <span class="toggle-slider"></span>
           </label>
         </span>
-        <p class="crossnotes-hint">When your note is empty, a random quote is used as the sleep image instead of removing it.</p>
+        <p class="crossnotes-hint">
+          <span class="crossnotes-warn">This will overwrite your /sleep.bmp!</span>
+          Saving a note sets a random quote as the sleep image, so save an empty note whenever you want a new one, and if Sleep Image is on as well, your note is used instead unless it is empty.
+        </p>
+      </div>
+      <div class="crossnotes-row">
+        <label class="setting-name" for="crossnotes-invert-quote">Invert Quote Image</label>
+        <span class="setting-control">
+          <label class="toggle-switch">
+            <input type="checkbox" id="crossnotes-invert-quote" class="crossnotes-invert-quote">
+            <span class="toggle-slider"></span>
+          </label>
+        </span>
+        <p class="crossnotes-hint">Draws the quote in white on a black page.</p>
       </div>
       <button class="crossnotes-settings-btn save-btn">Save Settings</button>
     </section>
   `;
 
   const area = container.querySelector(".crossnotes-area");
-  const settingsBox = container.querySelector(".crossnotes-settings");
-  const sleepImage = container.querySelector(".crossnotes-sleep-image");
   const screenSelect = container.querySelector(".crossnotes-screen");
-  const quotes = container.querySelector(".crossnotes-random-quotes");
-  const save = container.querySelector(".crossnotes-btn");
+  const sleepToggle = container.querySelector(".crossnotes-sleep-image");
+  const quoteToggle = container.querySelector(".crossnotes-random-quotes");
+  const invertToggle = container.querySelector(".crossnotes-invert-quote");
+  const saveNote = container.querySelector(".crossnotes-btn");
   const saveSettings = container.querySelector(".crossnotes-settings-btn");
   const status = container.querySelector(".crossnotes-status");
 
@@ -217,9 +224,10 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
   // so each button only changes its own half of the file.
   let savedNote = "";
   let savedSettings = {
+    screenSize: "",
     sleepImage: false,
-    screen: "",
-    quotes: false
+    quoteImage: false,
+    invertQuote: false
   };
 
   function encodeBase64Utf8(value) {
@@ -314,38 +322,33 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     });
   }
 
-  // Sleep image off: the screen size and quotes are greyed out, but keep their values for next time.
-  function updateOptions() {
-    screenSelect.disabled = !sleepImage.checked;
-    quotes.disabled = !sleepImage.checked;
-    settingsBox.className = sleepImage.checked ? "crossnotes-settings" : "crossnotes-settings crossnotes-off";
-  }
-
   // Turns whatever config.json held into usable settings. Anything that is not on the list is ignored.
   function readSettings(raw) {
     const settings = raw && typeof raw === "object" ? raw : {};
 
     return {
+      screenSize: Object.prototype.hasOwnProperty.call(IMAGE_SCREENS, settings.screenSize) ? settings.screenSize : "",
       sleepImage: settings.sleepImage === true,
-      screen: Object.prototype.hasOwnProperty.call(IMAGE_SCREENS, settings.screen) ? settings.screen : "",
-      quotes: settings.quotes === true
+      quoteImage: settings.quoteImage === true,
+      invertQuote: settings.invertQuote === true
     };
   }
 
   // Shows settings in the controls.
   function applySettings(settings) {
-    sleepImage.checked = settings.sleepImage;
-    screenSelect.value = settings.screen;
-    quotes.checked = settings.quotes;
-    updateOptions();
+    screenSelect.value = settings.screenSize;
+    sleepToggle.checked = settings.sleepImage;
+    quoteToggle.checked = settings.quoteImage;
+    invertToggle.checked = settings.invertQuote;
   }
 
   // The settings as they are in the controls right now.
   function controlSettings() {
     return {
-      sleepImage: sleepImage.checked,
-      screen: screenSelect.value,
-      quotes: quotes.checked
+      screenSize: screenSelect.value,
+      sleepImage: sleepToggle.checked,
+      quoteImage: quoteToggle.checked,
+      invertQuote: invertToggle.checked
     };
   }
 
@@ -357,80 +360,136 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     }, null, 2);
   }
 
+  // Writes config.json. True only when the reader confirmed the write.
+  async function writeConfig(note, settings) {
+    if (!api.dir) {
+      return false;
+    }
+
+    const out = await api.writeFile(api.dir + CONFIG_DIR + CONFIG_FILE, encodeBase64Utf8(configText(note, settings)));
+
+    return Boolean(out && out.ok);
+  }
+
+  // Runs a save with its button busy: off and labelled "Saving…" meanwhile, then back to normal.
+  // Whatever goes wrong inside work shows failMessage, so the work itself needs no try or catch.
+  async function runSave(button, label, failMessage, work) {
+    button.disabled = true;
+    button.textContent = "Saving…";
+
+    try {
+      await work();
+    } catch (err) {
+      show(status, "error", failMessage);
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+  // Both save buttons off: nothing can be saved over a config that could not be read.
+  function disableSaving() {
+    saveNote.disabled = true;
+    saveSettings.disabled = true;
+  }
+
   function show(target, kind, message) {
     target.className = "crossnotes-status crossnotes-" + kind;
     target.setAttribute("role", kind === "error" ? "alert" : "status");
     target.textContent = MARKERS[kind] + message;
   }
 
-  // Draws a notebook page at the exact screen size and returns the RGBA pixels.
-  // Header: a black band with the date in white. Body: the note as plain text. Footer: a black rule and the name.
-  function drawNote(text, width, height, icon) {
+  // A blank page at the exact screen size, filled with the paper colour. Returns its drawing context.
+  function startPage(width, height, paper) {
     const canvas = document.createElement("canvas");
 
     canvas.width = width;
     canvas.height = height;
 
     const ctx = canvas.getContext("2d");
-    const ruleWidth = width - 2 * 24;
 
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = paper;
     ctx.fillRect(0, 0, width, height);
 
-    // Header: a 64px black band, with the date in white.
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, width, 64);
+    return ctx;
+  }
 
-    ctx.fillStyle = "#fff";
-    ctx.font = "22px sans-serif";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    ctx.fillText(todayText(), width - 24, 40);
-
-    // Header icon (icon.svg, 31x40px): 12px from the left edge, 2px above the date's centre to look level.
-    // Left out if the file cannot be loaded.
-    if (icon) {
-      ctx.drawImage(icon, 12, 18, 31, 40);
-    }
-
-    // Footer: a 2px black rule with 40px below it, and the name in dark grey.
-    ctx.fillStyle = "#000";
-    ctx.fillRect(24, height - 40, ruleWidth, 2);
-
-    ctx.fillStyle = "#555";
-    ctx.font = "20px sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("CrossNotes", 24 + 12, height - 20);
-
-    // Body: the note, between the header and the footer, with 20px of space above and below.
-    ctx.fillStyle = "#000";
-    ctx.font = "26px sans-serif";
-    ctx.textBaseline = "top";
-
-    const bodyTop = 64 + 20;
-    const bodyHeight = height - 64 - 40 - 2 * 20;
-    const maxWidth = ruleWidth;
-    const maxLines = Math.max(1, Math.floor(bodyHeight / 34));
-    const lines = wrapText(ctx, text, maxWidth);
-    const truncated = lines.length > maxLines;
-    const visible = lines.slice(0, maxLines);
-
-    if (truncated) {
-      visible[maxLines - 1] = withEllipsis(ctx, visible[maxLines - 1], maxWidth);
-    }
-
-    for (let i = 0; i < visible.length; i++) {
-      ctx.fillText(visible[i], 24, bodyTop + i * 34);
-    }
-
+  // The finished page: its RGBA pixels, and whether the text had to be cut off.
+  function finishPage(ctx, width, height, truncated) {
     return {
       pixels: ctx.getImageData(0, 0, width, height).data,
       truncated
     };
   }
 
-  // The icon is white, because it was made for the black header of the note page. Draw it on its own small canvas
-  // and flip the colours to black, so it shows on a white page. The transparent pixels stay transparent.
+  // Draws a notebook page at the exact screen size and returns the RGBA pixels.
+  // Header: a black band with the date in white. Body: the note as plain text. Footer: a black rule and the name.
+  function drawNote(text, width, height, icon) {
+    const margin = 24;
+    const inset = 12;
+    const headerHeight = 64;
+    const footerHeight = 40;
+    const bodyGap = 20;
+    const lineHeight = 34;
+    const dateY = 40;
+    const iconTop = 18;
+    const ruleWidth = width - 2 * margin;
+    const bodyTop = headerHeight + bodyGap;
+    const bodyHeight = height - headerHeight - footerHeight - 2 * bodyGap;
+    const maxLines = Math.max(1, Math.floor(bodyHeight / lineHeight));
+    const ctx = startPage(width, height, "#fff");
+
+    // Header: a black band, with the date in white.
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, width, headerHeight);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "22px sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(todayText(), width - margin, dateY);
+
+    // Header icon (icon.svg, 31x40px): 12px from the left edge, 2px above the date's centre to look level.
+    // The icon is black, so it is flipped to white for the black header. Left out if the file cannot be loaded.
+    if (icon) {
+      ctx.drawImage(invertedIcon(icon, 31, 40), inset, iconTop);
+    }
+
+    // Footer: a 2px black rule with the footer's height below it, and the name in dark grey.
+    ctx.fillStyle = "#000";
+    ctx.fillRect(margin, height - footerHeight, ruleWidth, 2);
+
+    ctx.fillStyle = "#555";
+    ctx.font = "20px sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("CrossNotes", margin + inset, height - footerHeight / 2);
+
+    // Body: the note, between the header and the footer, with space above and below.
+    ctx.fillStyle = "#000";
+    ctx.font = "26px sans-serif";
+    ctx.textBaseline = "top";
+
+    const lines = wrapText(ctx, text, ruleWidth);
+    const truncated = lines.length > maxLines;
+    const visible = lines.slice(0, maxLines);
+
+    for (let i = 0; i < visible.length; i++) {
+      ctx.fillText(visible[i], margin, bodyTop + i * lineHeight);
+    }
+
+    // A cut-off note ends with "…" on its own line, right-aligned, in the space between the last line and the footer rule.
+    // That space is at least 20px on every screen, so the dots sit 12px above the rule, and 12px in from the rule's right end like the footer name on the left.
+    if (truncated) {
+      ctx.textAlign = "right";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("…", width - margin - inset, height - footerHeight - inset);
+    }
+
+    return finishPage(ctx, width, height, truncated);
+  }
+
+  // The icon is black, so it shows on a white page. For a black page (the note header, an inverted quote), draw it on its own small canvas
+  // and flip the colours to white. The transparent pixels stay transparent.
   function invertedIcon(icon, width, height) {
     const canvas = document.createElement("canvas");
 
@@ -458,14 +517,8 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
   // Two black frames surround the page, a thick outer one and a thin inner one, set in from the screen's edge.
   // The quote is centred on the page in italics, line by line. The author is smaller and right-aligned to the quote's box.
   // The icon, in black and 1.5 times its own size (47x60px), sits centred at the bottom, 20px above the inner frame.
-  // It is left out if it cannot be loaded.
-  function drawQuote(quote, width, height, icon) {
-    const canvas = document.createElement("canvas");
-
-    canvas.width = width;
-    canvas.height = height;
-
-    const ctx = canvas.getContext("2d");
+  // It is left out if it cannot be loaded. When invert is true, everything is drawn in white on a black page.
+  function drawQuote(quote, width, height, icon, invert) {
     const margin = 54;
     const lineHeight = 42;
     const authorGap = 24;
@@ -474,6 +527,9 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     const iconHeight = 60;
     const iconGap = 20;
     const maxWidth = width - 2 * margin;
+    const paper = invert ? "#000" : "#fff";
+    const ink = invert ? "#fff" : "#000";
+    const authorInk = invert ? "#aaa" : "#555";
 
     // Outer frame: 6px thick, 20px in from the edge. Inner frame: 2px thick, 6px inside the outer one.
     const frames = [
@@ -491,20 +547,19 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     const innerEdge = frames[1].inset + frames[1].thickness;
     const maxLines = Math.max(1, Math.floor((height - 2 * (innerEdge + iconGap + iconHeight) - authorGap - authorHeight) / lineHeight));
 
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, width, height);
+    const ctx = startPage(width, height, paper);
 
     for (const frame of frames) {
       const inner = frame.inset + frame.thickness;
 
-      ctx.fillStyle = "#000";
+      ctx.fillStyle = ink;
       ctx.fillRect(frame.inset, frame.inset, width - 2 * frame.inset, height - 2 * frame.inset);
 
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = paper;
       ctx.fillRect(inner, inner, width - 2 * inner, height - 2 * inner);
     }
 
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = ink;
     ctx.font = "italic 30px sans-serif";
     ctx.textBaseline = "top";
 
@@ -535,10 +590,11 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     const blockHeight = visible.length * lineHeight + authorGap + authorHeight;
     const blockTop = Math.round((height - blockHeight) / 2);
     const boxRight = Math.round((width + boxWidth) / 2);
+    const authorInset = ctx.measureText("M").width;
 
-    // Icon, centred at the bottom with 20px of space above the inner frame.
+    // Icon, centred at the bottom with 20px of space above the inner frame. It is black, so it is flipped to white on a black page.
     if (icon) {
-      ctx.drawImage(invertedIcon(icon, iconWidth, iconHeight), Math.round((width - iconWidth) / 2), height - innerEdge - iconGap - iconHeight);
+      ctx.drawImage(invert ? invertedIcon(icon, iconWidth, iconHeight) : icon, Math.round((width - iconWidth) / 2), height - innerEdge - iconGap - iconHeight, iconWidth, iconHeight);
     }
 
     // Quote, centred line by line.
@@ -549,27 +605,29 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       ctx.fillText(visible[i], width / 2, blockTop + i * lineHeight);
     }
 
-    // Author, right-aligned to the quote's box in dark grey.
-    ctx.fillStyle = "#555";
+    // Author, right-aligned to the quote's box in grey, one character in from its right edge.
+    ctx.fillStyle = authorInk;
     ctx.font = "22px sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText(author, boxRight, blockTop + visible.length * lineHeight + authorGap);
+    ctx.fillText(author, boxRight - authorInset, blockTop + visible.length * lineHeight + authorGap);
 
-    return {
-      pixels: ctx.getImageData(0, 0, width, height).data,
-      truncated
-    };
+    return finishPage(ctx, width, height, truncated);
+  }
+
+  // Fetches a file that ships in the plugin folder. Throws when the reader has no plugin file route.
+  function fetchPluginFile(name) {
+    if (!api.pluginFile) {
+      throw new Error("No plugin file route.");
+    }
+
+    return fetch(api.pluginFile(name));
   }
 
   // Picks one random quote from quotes.json.
   // Resolves to undefined when the file cannot be read or holds no usable quote, so a bad file never breaks a save.
   async function loadQuote() {
     try {
-      if (!api.pluginFile) {
-        return undefined;
-      }
-
-      const res = await fetch(api.pluginFile(QUOTES_FILE));
+      const res = await fetchPluginFile(QUOTES_FILE);
 
       if (!res.ok) {
         return undefined;
@@ -690,13 +748,16 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
     });
   }
 
-  // Returns { state: "saved" | "failed", truncated }.
+  // Returns { saved, truncated }: whether the image was uploaded, and whether the text was cut off to fit.
   // draw(width, height, icon) returns the page: the note or a quote.
   async function createSleepImage(screen, draw) {
+    let saved = false;
+    let truncated = false;
+
     if (!screen) {
       return {
-        state: "failed",
-        truncated: false
+        saved,
+        truncated
       };
     }
 
@@ -706,26 +767,80 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       const bmp = new Blob([encodeBmp(page.pixels, screen.width, screen.height)], {
         type: "image/bmp"
       });
-      const uploaded = (await postImage(bmp, IMAGE_DIR, IMAGE_FILE)).ok;
 
-      return {
-        state: uploaded ? "saved" : "failed",
-        truncated: page.truncated
-      };
+      saved = (await postImage(bmp, IMAGE_DIR, IMAGE_FILE)).ok;
+      truncated = page.truncated;
     } catch (err) {
-      return {
-        state: "failed",
-        truncated: false
-      };
+      saved = false;
+      truncated = false;
     }
+
+    return {
+      saved,
+      truncated
+    };
+  }
+
+  // One status line: its kind (success or error) and its message.
+  function outcome(kind, message) {
+    return {
+      kind,
+      message
+    };
+  }
+
+  // Makes, replaces or removes /sleep.bmp after a note is saved, following the saved settings, and returns the status to show.
+  async function updateSleepImage(text, screen) {
+    // Sleep Image on and a note with text: the note becomes the sleep image.
+    if (savedSettings.sleepImage && text.trim() !== "") {
+      const image = await createSleepImage(screen, (width, height, icon) => drawNote(text, width, height, icon));
+
+      if (image.saved && image.truncated) {
+        return outcome("success", "Note saved, but the image was truncated to fit the screen.");
+      }
+
+      if (image.saved) {
+        return outcome("success", "Note and image saved successfully.");
+      }
+
+      return outcome("error", "Note saved, but the image failed.");
+    }
+
+    // Random Quotes on, and no note image was made (Sleep Image is off, or the note is empty): a random quote becomes the sleep image.
+    // If the quote image cannot be made, /sleep.bmp is removed as if Random Quotes were off, and the setting stays on.
+    if (savedSettings.quoteImage) {
+      const quote = await loadQuote();
+      const image = quote ? await createSleepImage(screen, (width, height, icon) => drawQuote(quote, width, height, icon, savedSettings.invertQuote)) : undefined;
+
+      if (image && image.saved) {
+        return outcome("success", "Note saved, and a quote was set as your sleep image.");
+      }
+
+      const gone = await removeImage(IMAGE_DIR, IMAGE_FILE);
+
+      if (gone === "failed") {
+        return outcome("error", "Note saved, but couldn't make a quote image or remove the old sleep image.");
+      }
+
+      return outcome("error", "Note saved, but couldn't make a quote image.");
+    }
+
+    // No image wanted (Sleep Image and Random Quotes are both off, or the note is empty): remove any old /sleep.bmp.
+    const removed = await removeImage(IMAGE_DIR, IMAGE_FILE);
+
+    if (removed === "removed") {
+      return outcome("success", "Note saved, and the sleep image was removed.");
+    }
+
+    if (removed === "failed") {
+      return outcome("error", "Note saved, but couldn't remove the sleep image.");
+    }
+
+    return outcome("success", "Note saved successfully.");
   }
 
   try {
-    if (!api.pluginFile) {
-      throw new Error("No plugin file route.");
-    }
-
-    const res = await fetch(api.pluginFile(CONFIG_FILE));
+    const res = await fetchPluginFile(CONFIG_FILE);
 
     if (res.ok) {
       const config = JSON.parse(await res.text());
@@ -744,42 +859,34 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
       show(status, "info", "No saved note yet, so type something and save it.");
     } else {
       // A real failure: do not let an empty box overwrite an unreadable config.
-      save.disabled = true;
-      saveSettings.disabled = true;
+      disableSaving();
       show(status, "error", "Couldn't load note and settings, so please reload the page.");
     }
   } catch (err) {
-    save.disabled = true;
-    saveSettings.disabled = true;
+    disableSaving();
     show(status, "error", "Couldn't load note and settings, so please reload the page.");
   }
 
-  sleepImage.onchange = updateOptions;
-  updateOptions();
-
   // Saves the note only. The sleep image follows the saved settings, not whatever the controls show now.
-  save.onclick = async () => {
+  saveNote.onclick = async () => {
     const text = area.value;
-    const empty = text.trim() === "";
-    const screen = IMAGE_SCREENS[savedSettings.screen];
+    const screen = IMAGE_SCREENS[savedSettings.screenSize];
 
     if (byteLength(text) > MAX_BYTES) {
       show(status, "error", "Note is too long, so please shorten it.");
       return;
     }
 
-    if (savedSettings.sleepImage && !empty && !screen) {
+    // The screen size is only needed when an image is going to be made.
+    if ((savedSettings.sleepImage || savedSettings.quoteImage) && !screen) {
       show(status, "error", "Please choose a screen size in Settings and save it.");
       return;
     }
 
-    save.disabled = true;
-    save.textContent = "Saving…";
+    await runSave(saveNote, "Save Note", "Couldn't save note, so please try again.", async () => {
+      const written = await writeConfig(text, savedSettings);
 
-    try {
-      const out = api.dir ? await api.writeFile(api.dir + CONFIG_DIR + CONFIG_FILE, encodeBase64Utf8(configText(text, savedSettings))) : undefined;
-
-      if (!(out && out.ok)) {
+      if (!written) {
         show(status, "error", "Couldn't save note, so please try again.");
         return;
       }
@@ -788,83 +895,31 @@ Missing notes after an update? Go to the CrossNotes section in the Plugins tab a
 
       await syncReadme(text);
 
-      if (savedSettings.sleepImage && !empty) {
-        const image = await createSleepImage(screen, (width, height, icon) => drawNote(text, width, height, icon));
+      const result = await updateSleepImage(text, screen);
 
-        if (image.state === "saved" && image.truncated) {
-          show(status, "success", "Note saved, but the image was truncated to fit the screen.");
-        } else if (image.state === "saved") {
-          show(status, "success", "Note and image saved successfully.");
-        } else {
-          show(status, "error", "Note saved, but the image failed.");
-        }
-
-        return;
-      }
-
-      // An empty note with quotes on: a random quote becomes the sleep image.
-      // If no quote can be loaded, it carries on as if quotes were off.
-      if (savedSettings.sleepImage && savedSettings.quotes && screen) {
-        const quote = await loadQuote();
-
-        if (quote) {
-          const image = await createSleepImage(screen, (width, height, icon) => drawQuote(quote, width, height, icon));
-
-          if (image.state === "saved") {
-            show(status, "success", "Note saved, and a quote was set as your sleep image.");
-          } else {
-            show(status, "error", "Note saved, but the image failed.");
-          }
-
-          return;
-        }
-      }
-
-      // No image wanted (sleep image off, or empty note without a quote): remove any old /sleep.bmp.
-      const removed = await removeImage(IMAGE_DIR, IMAGE_FILE);
-
-      if (removed === "removed") {
-        show(status, "success", "Note saved, and the sleep image was removed.");
-      } else if (removed === "failed") {
-        show(status, "error", "Note saved, but couldn't remove the sleep image.");
-      } else {
-        show(status, "success", "Note saved successfully.");
-      }
-    } catch (err) {
-      show(status, "error", "Couldn't save note, so please try again.");
-    } finally {
-      save.disabled = false;
-      save.textContent = "Save Note";
-    }
+      show(status, result.kind, result.message);
+    });
   };
 
   // Saves the settings only: the note and the sleep image on the reader are left alone.
   saveSettings.onclick = async () => {
     const settings = controlSettings();
 
-    if (settings.sleepImage && settings.screen === "") {
+    if (settings.screenSize === "") {
       show(status, "error", "Please choose a screen size.");
       return;
     }
 
-    saveSettings.disabled = true;
-    saveSettings.textContent = "Saving…";
+    await runSave(saveSettings, "Save Settings", "Couldn't save settings, so please try again.", async () => {
+      const written = await writeConfig(savedNote, settings);
 
-    try {
-      const out = api.dir ? await api.writeFile(api.dir + CONFIG_DIR + CONFIG_FILE, encodeBase64Utf8(configText(savedNote, settings))) : undefined;
-
-      if (!(out && out.ok)) {
+      if (!written) {
         show(status, "error", "Couldn't save settings, so please try again.");
         return;
       }
 
       savedSettings = settings;
       show(status, "success", "Settings saved successfully.");
-    } catch (err) {
-      show(status, "error", "Couldn't save settings, so please try again.");
-    } finally {
-      saveSettings.disabled = false;
-      saveSettings.textContent = "Save Settings";
-    }
+    });
   };
 });
