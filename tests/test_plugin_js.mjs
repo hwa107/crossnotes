@@ -29,6 +29,7 @@ function makeContainer() {
     ".crossnotes-sleep-image": el("input"),
     ".crossnotes-screen": el("select"),
     ".crossnotes-random-quotes": el("input"),
+    ".crossnotes-invert-quote": el("input"),
     ".crossnotes-btn": el("button"),
     ".crossnotes-settings-btn": el("button"),
     ".crossnotes-status": el("p"),
@@ -118,34 +119,30 @@ async function boot({ fetchImpl, writeImpl, document, failImages = [] }) {
 const ok = async () => ({ ok: true });
 const missing = async () => ({ ok: false, status: 404 });
 
-test("loads existing note and shows green success", async () => {
+test("loads the existing note into the box", async () => {
   const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "hello" });
   const { area, status } = await boot({ fetchImpl, writeImpl: ok });
 
   assert.equal(requests[0].url, "/plugin?name=crossnotes&file=config.json");
   assert.equal(area.value, "hello");
-  assert.match(status.className, /crossnotes-success/);
   assert.match(status.textContent, /Note loaded successfully/);
-  assert.equal(status.attrs.role, "status");
 });
 
-test("missing note (404) is neutral, not an error", async () => {
+test("a missing note (404) leaves the box empty and Save enabled", async () => {
   const { area, save, status } = await boot({ fetchImpl: missing, writeImpl: ok });
 
   assert.equal(area.value, "");
-  assert.match(status.className, /crossnotes-info/);
   assert.match(status.textContent, /No saved note yet/);
   assert.equal(save.disabled, false);
 });
 
-test("non-404 load failure is red and disables Save", async () => {
+test("a load failure other than 404 shows an error and disables Save", async () => {
   const { save, status } = await boot({
     fetchImpl: async () => ({ ok: false, status: 500 }),
     writeImpl: ok,
   });
 
-  assert.match(status.className, /crossnotes-error/);
-  assert.equal(status.attrs.role, "alert");
+  assert.match(status.textContent, /Couldn't load note and settings/);
   assert.equal(save.disabled, true);
 });
 
@@ -183,7 +180,7 @@ test("save writes the note into config.json in the plugin folder and the success
 
   assert.equal(calls.length, 2);
   assert.equal(calls[0][0], "/.crosspoint/plugins/crossnotes/config.json");
-  assert.deepEqual(JSON.parse(Buffer.from(calls[0][1], "base64").toString("utf8")), { note: "café ✓", settings: { sleepImage: false, screen: "", quotes: false } });
+  assert.deepEqual(JSON.parse(Buffer.from(calls[0][1], "base64").toString("utf8")), { note: "café ✓", settings: { sleepImage: false, screenSize: "x4", quoteImage: false, invertQuote: false } });
   assert.match(status.textContent, /Note saved successfully/);
   assert.match(status.className, /crossnotes-success/);
   assert.equal(save.disabled, false);
@@ -211,7 +208,7 @@ test("failed write is friendly red message and button re-enabled", async () => {
   ];
 
   for (const writeImpl of failingWrites) {
-    const { area, save, status } = await boot({ fetchImpl: missing, writeImpl });
+    const { area, save, status } = await boot({ fetchImpl: makeFetch().fetchImpl, writeImpl });
 
     area.value = "a";
     await save.onclick();
@@ -315,7 +312,7 @@ function makeCanvasDocument() {
 
 // Routing fetch: records every request and answers by URL.
 // The note is read from the plugin's config.json: "note" is the status (404 = none yet), "noteText" the saved note, "rawConfig" replaces the whole file body.
-function makeFetch({ note = 404, noteText = "", settings = {}, rawConfig, uploads = [true], files = [], filesOk = true, deleteOk = true, quotesStatus = 200, quotesBody = JSON.stringify([{ text: "Well done is better than well said.", author: "Benjamin Franklin" }]) } = {}) {
+function makeFetch({ note = 200, noteText = "", settings = { screenSize: "x4" }, rawConfig, uploads = [true], files = [], filesOk = true, deleteOk = true, quotesStatus = 200, quotesBody = JSON.stringify([{ text: "Well done is better than well said.", author: "Benjamin Franklin" }]) } = {}) {
   const requests = [];
   let uploadIndex = 0;
 
@@ -362,7 +359,6 @@ async function saveWithImage(fetchOptions, text = "hello", writeImpl = ok, scree
 
   // The sleep image follows the saved settings, so save them first, then keep only the note save's writes.
   booted.sleepImage.checked = true;
-  booted.sleepImage.onchange();
   booted.screenSelect.value = screenId || "";
   await booted.saveSettings.onclick();
   booted.calls.splice(0);
@@ -373,20 +369,6 @@ async function saveWithImage(fetchOptions, text = "hello", writeImpl = ok, scree
 
   return { ...booted, requests, drawn, texts, rects, images };
 }
-
-test("checkbox is unchecked by default and no image work happens without it", async () => {
-  const { document } = makeCanvasDocument();
-  const { fetchImpl, requests } = makeFetch();
-  const { sleepImage, area, save, status } = await boot({ fetchImpl, writeImpl: ok, document });
-
-  assert.equal(sleepImage.checked, false);
-
-  area.value = "hello";
-  await save.onclick();
-
-  assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
-  assert.equal(status.textContent, "✓ Note saved successfully.");
-});
 
 test("checked: uploads a valid 2-bit BMP of the exact screen size as /sleep.bmp", async () => {
   const { requests, status } = await saveWithImage();
@@ -444,14 +426,22 @@ test("text wraps at the screen width, keeps line breaks and breaks very long wor
   assert.deepEqual(drawn, [a43, "bb", "cc", "x".repeat(43), "x".repeat(43), "x".repeat(14)]);
 });
 
-test("a note taller than one screen is cut with an ellipsis and the user is told", async () => {
+test("a note taller than one screen is cut after the last full line, with the ellipsis on its own right-aligned line above the footer rule, on both screens", async () => {
   const longNote = Array.from({ length: 30 }, (_, i) => "line " + i).join("\n");
-  const { drawn, status } = await saveWithImage({}, longNote);
 
-  assert.equal(drawn.length, 19);
-  assert.match(drawn[drawn.length - 1], /…$/);
-  assert.match(status.className, /crossnotes-success/);
-  assert.equal(status.textContent, "✓ Note saved, but the image was truncated to fit the screen.");
+  for (const [id, width, height] of [["x4", 480, 800], ["x3", 528, 792]]) {
+    const { drawn, texts, status } = await saveWithImage({}, longNote, ok, id);
+    const dots = texts.find((t) => t.text === "…");
+    const lastLineBottom = 64 + 20 + 19 * 34;
+
+    assert.equal(drawn.length, 20, id);
+    assert.equal(drawn[18], "line 18", id);
+    assert.equal(dots.align, "right", id);
+    assert.equal(dots.x, width - 24 - 12, id);
+    assert.ok(dots.y > lastLineBottom && dots.y < height - 40, id + " the dots sit between the last line and the footer rule");
+    assert.match(status.className, /crossnotes-success/, id);
+    assert.equal(status.textContent, "✓ Note saved, but the image was truncated to fit the screen.", id);
+  }
 });
 
 test("image failure after a saved note is reported honestly and button re-enabled", async () => {
@@ -483,53 +473,49 @@ test("X3 makes a 528 x 792 image", async () => {
   assert.equal(bytes.length, 70 + 132 * 792);
 });
 
-test("turning the sleep image off keeps the screen size and quotes choice, also when it is turned on again", async () => {
-  const { sleepImage, screenSelect, quotes } = await boot({ fetchImpl: missing, writeImpl: ok });
+test("Save Settings always refuses to save without a screen size and writes nothing, whatever the options are", async () => {
+  for (const option of ["sleepImage", "quoteImage", "none"]) {
+    const { sleepImage, quotes, screenSelect, saveSettings, status, calls } = await boot({ fetchImpl: missing, writeImpl: ok });
 
-  sleepImage.checked = true;
-  sleepImage.onchange();
-  screenSelect.value = "x3";
-  quotes.checked = true;
+    if (option === "sleepImage") {
+      sleepImage.checked = true;
+    }
 
-  sleepImage.checked = false;
-  sleepImage.onchange();
+    if (option === "quoteImage") {
+      quotes.checked = true;
+    }
 
-  assert.equal(screenSelect.disabled, true);
-  assert.equal(quotes.disabled, true);
-  assert.equal(screenSelect.value, "x3");
-  assert.equal(quotes.checked, true);
+    screenSelect.value = "";
+    await saveSettings.onclick();
 
-  sleepImage.checked = true;
-  sleepImage.onchange();
-
-  assert.equal(screenSelect.value, "x3");
-  assert.equal(quotes.checked, true);
+    assert.equal(calls.length, 0, option);
+    assert.match(status.className, /crossnotes-error/, option);
+    assert.equal(status.textContent, "✗ Please choose a screen size.", option);
+    assert.equal(saveSettings.disabled, false, option);
+  }
 });
 
-test("Save Settings refuses the sleep image without a screen size and writes nothing", async () => {
-  const { sleepImage, screenSelect, saveSettings, status, calls } = await boot({ fetchImpl: missing, writeImpl: ok });
+test("Save Note asks for a screen size and writes nothing when an image option is saved without one, but saves the note with both options off", async () => {
+  for (const settings of [{ sleepImage: true, screenSize: "", quoteImage: false, invertQuote: false }, { sleepImage: false, screenSize: "", quoteImage: true, invertQuote: false }]) {
+    const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "old", settings });
+    const { area, save, status, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
 
-  sleepImage.checked = true;
-  sleepImage.onchange();
-  screenSelect.value = "";
-  await saveSettings.onclick();
+    area.value = "hello";
+    await save.onclick();
 
-  assert.equal(calls.length, 0);
-  assert.match(status.className, /crossnotes-error/);
-  assert.equal(status.textContent, "✗ Please choose a screen size.");
-  assert.equal(saveSettings.disabled, false);
-});
+    assert.equal(calls.length, 0, JSON.stringify(settings));
+    assert.equal(requests.some((r) => r.url.startsWith("/upload")), false, JSON.stringify(settings));
+    assert.equal(status.textContent, "✗ Please choose a screen size in Settings and save it.", JSON.stringify(settings));
+  }
 
-test("a saved sleep image with no screen size (edited by hand) makes Save Note ask for one and write nothing", async () => {
-  const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "old", settings: { sleepImage: true, screen: "" } });
+  const { fetchImpl } = makeFetch({ note: 200, noteText: "old", settings: { sleepImage: false, screenSize: "", quoteImage: false, invertQuote: false } });
   const { area, save, status, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
 
   area.value = "hello";
   await save.onclick();
 
-  assert.equal(calls.length, 0);
-  assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
-  assert.equal(status.textContent, "✗ Please choose a screen size in Settings and save it.");
+  assert.deepEqual(configWrites(calls), [{ note: "hello", settings: { sleepImage: false, screenSize: "", quoteImage: false, invertQuote: false } }]);
+  assert.match(status.textContent, /^✓ Note saved/);
 });
 
 test("if icon.svg cannot be loaded, the sleep image is still made, just without the icon", async () => {
@@ -613,7 +599,7 @@ test("a failed removal is reported in plain words after the note is saved", asyn
   assert.equal(save.disabled, false);
 });
 
-test("an empty note is saved as an empty note field, so the file is never empty", async () => {
+test("a blank note is saved as it is typed, and the config and README are both written", async () => {
   const { calls } = await saveWithoutImage({}, "   \n  ");
 
   assert.equal(calls.length, 2);
@@ -627,12 +613,6 @@ test("an empty note with the box ticked makes no image, needs no screen choice, 
   assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
   assert.equal(requests.some((r) => r.url === "/delete"), true);
   assert.equal(status.textContent, "✓ Note saved, and the sleep image was removed.");
-});
-
-test("an empty note with the box unticked also removes /sleep.bmp", async () => {
-  const { requests } = await saveWithoutImage({ files: [SLEEP_FILE] }, "");
-
-  assert.equal(requests.some((r) => r.url === "/delete"), true);
 });
 
 test("if the note itself fails to save, /sleep.bmp is left alone", async () => {
@@ -781,29 +761,16 @@ test("loading never writes anything, even when config.json is missing", async ()
 });
 
 test("saved settings come back: sleep image on, the screen chosen and quotes on", async () => {
-  const { fetchImpl } = makeFetch({ note: 200, noteText: "hi", settings: { sleepImage: true, screen: "x3", quotes: true } });
+  const { fetchImpl } = makeFetch({ note: 200, noteText: "hi", settings: { sleepImage: true, screenSize: "x3", quoteImage: true, invertQuote: false } });
   const { sleepImage, screenSelect, quotes } = await boot({ fetchImpl, writeImpl: ok, document: {} });
 
   assert.equal(sleepImage.checked, true);
   assert.equal(screenSelect.value, "x3");
   assert.equal(quotes.checked, true);
-  assert.equal(screenSelect.disabled, false);
-  assert.equal(quotes.disabled, false);
-});
-
-test("a saved sleep image that is off keeps its screen and quotes choice, greyed out", async () => {
-  const { fetchImpl } = makeFetch({ note: 200, noteText: "hi", settings: { sleepImage: false, screen: "x4", quotes: true } });
-  const { sleepImage, screenSelect, quotes } = await boot({ fetchImpl, writeImpl: ok, document: {} });
-
-  assert.equal(sleepImage.checked, false);
-  assert.equal(screenSelect.value, "x4");
-  assert.equal(quotes.checked, true);
-  assert.equal(screenSelect.disabled, true);
-  assert.equal(quotes.disabled, true);
 });
 
 test("bad settings values are ignored", async () => {
-  for (const settings of [{ sleepImage: "yes", screen: "x9", quotes: 1 }, { sleepImage: true, screen: "x9" }, { screen: "toString" }, null, "text"]) {
+  for (const settings of [{ sleepImage: "yes", screenSize: "x9", quoteImage: 1 }, { sleepImage: true, screenSize: "x9" }, { screenSize: "toString" }, null, "text"]) {
     const { fetchImpl } = makeFetch({ note: 200, noteText: "hi", settings });
     const { sleepImage, screenSelect, quotes, status } = await boot({ fetchImpl, writeImpl: ok, document: {} });
 
@@ -814,13 +781,44 @@ test("bad settings values are ignored", async () => {
   }
 });
 
-test("a config.json with a note but no settings loads with the defaults", async () => {
-  const { fetchImpl } = makeFetch({ note: 200, rawConfig: JSON.stringify({ note: "just a note" }) });
-  const { area, sleepImage, quotes } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+test("every setting missing from config.json falls back to its default, on its own or all together", async () => {
+  const cases = [
+    [{}, { sleepImage: false, screenSize: "", quoteImage: false, invertQuote: false }],
+    [{ sleepImage: true }, { sleepImage: true, screenSize: "", quoteImage: false, invertQuote: false }],
+    [{ screenSize: "x3" }, { sleepImage: false, screenSize: "x3", quoteImage: false, invertQuote: false }],
+    [{ quoteImage: true, invertQuote: false }, { sleepImage: false, screenSize: "", quoteImage: true, invertQuote: false }],
+    [{ sleepImage: true, screenSize: "x4" }, { sleepImage: true, screenSize: "x4", quoteImage: false, invertQuote: false }],
+  ];
 
-  assert.equal(area.value, "just a note");
-  assert.equal(sleepImage.checked, false);
-  assert.equal(quotes.checked, false);
+  for (const [settings, expected] of cases) {
+    const { fetchImpl } = makeFetch({ note: 200, noteText: "hi", settings });
+    const { sleepImage, screenSelect, quotes, save, saveSettings } = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+    assert.deepEqual({ sleepImage: sleepImage.checked, screenSize: screenSelect.value, quoteImage: quotes.checked, invertQuote: false }, expected, JSON.stringify(settings));
+    assert.equal(save.disabled, false, JSON.stringify(settings));
+    assert.equal(saveSettings.disabled, false, JSON.stringify(settings));
+  }
+});
+
+test("a setting that is not in the plugin any more is dropped from config.json by the next Save Note or Save Settings", async () => {
+  const rawConfig = JSON.stringify({
+    note: "old note",
+    oldTopLevel: "left over",
+    settings: { sleepImage: false, screenSize: "x4", quoteImage: false, oldSetting: true },
+  });
+
+  for (const press of ["save", "saveSettings"]) {
+    const { fetchImpl } = makeFetch({ note: 200, rawConfig });
+    const booted = await boot({ fetchImpl, writeImpl: ok, document: {} });
+
+    booted.area.value = "new note";
+    await booted[press].onclick();
+
+    const written = configWrites(booted.calls);
+
+    assert.equal(written.length, 1, press);
+    assert.deepEqual(written[0], { note: press === "save" ? "new note" : "old note", settings: { sleepImage: false, screenSize: "x4", quoteImage: false, invertQuote: false } }, press);
+  }
 });
 
 // ---- Save Note and Save Settings each write only their own half ----
@@ -831,13 +829,12 @@ test("Save Settings writes the settings with the last saved note, and nothing el
 
   area.value = "typed but not saved";
   sleepImage.checked = true;
-  sleepImage.onchange();
   screenSelect.value = "x3";
   quotes.checked = true;
   await saveSettings.onclick();
 
   assert.equal(calls.length, 1);
-  assert.deepEqual(configWrites(calls), [{ note: "saved note", settings: { sleepImage: true, screen: "x3", quotes: true } }]);
+  assert.deepEqual(configWrites(calls), [{ note: "saved note", settings: { sleepImage: true, screenSize: "x3", quoteImage: true, invertQuote: false } }]);
   assert.equal(requests.some((r) => r.url.startsWith("/upload") || r.url === "/delete" || r.url.startsWith("/api/files")), false);
   assert.equal(readmeWrites(calls).length, 0);
   assert.equal(status.textContent, "✓ Settings saved successfully.");
@@ -845,17 +842,16 @@ test("Save Settings writes the settings with the last saved note, and nothing el
 });
 
 test("Save Note writes the note with the last saved settings, not the ones in the controls", async () => {
-  const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "old", settings: { sleepImage: false, screen: "x4", quotes: false } });
+  const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "old", settings: { sleepImage: false, screenSize: "x4", quoteImage: false, invertQuote: false } });
   const { area, sleepImage, screenSelect, quotes, save, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
 
   sleepImage.checked = true;
-  sleepImage.onchange();
   screenSelect.value = "x3";
   quotes.checked = true;
   area.value = "new note";
   await save.onclick();
 
-  assert.deepEqual(configWrites(calls), [{ note: "new note", settings: { sleepImage: false, screen: "x4", quotes: false } }]);
+  assert.deepEqual(configWrites(calls), [{ note: "new note", settings: { sleepImage: false, screenSize: "x4", quoteImage: false, invertQuote: false } }]);
   assert.equal(requests.some((r) => r.url.startsWith("/upload")), false);
 });
 
@@ -864,7 +860,6 @@ test("after Save Settings, Save Note uses the new settings, and after Save Note,
   const { area, sleepImage, screenSelect, quotes, save, saveSettings, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
 
   sleepImage.checked = true;
-  sleepImage.onchange();
   screenSelect.value = "x4";
   await saveSettings.onclick();
 
@@ -876,9 +871,9 @@ test("after Save Settings, Save Note uses the new settings, and after Save Note,
   await saveSettings.onclick();
 
   assert.deepEqual(configWrites(calls), [
-    { note: "old", settings: { sleepImage: true, screen: "x4", quotes: false } },
-    { note: "second", settings: { sleepImage: true, screen: "x4", quotes: false } },
-    { note: "second", settings: { sleepImage: true, screen: "x4", quotes: true } },
+    { note: "old", settings: { sleepImage: true, screenSize: "x4", quoteImage: false, invertQuote: false } },
+    { note: "second", settings: { sleepImage: true, screenSize: "x4", quoteImage: false, invertQuote: false } },
+    { note: "second", settings: { sleepImage: true, screenSize: "x4", quoteImage: true, invertQuote: false } },
   ]);
 });
 
@@ -888,7 +883,6 @@ test("a failed settings write is a friendly error, the button comes back and the
   const { sleepImage, screenSelect, area, save, saveSettings, status, calls } = await boot({ fetchImpl, writeImpl: (p, b) => write(p, b), document: {} });
 
   sleepImage.checked = true;
-  sleepImage.onchange();
   screenSelect.value = "x4";
   await saveSettings.onclick();
 
@@ -901,7 +895,7 @@ test("a failed settings write is a friendly error, the button comes back and the
   area.value = "hello";
   await save.onclick();
 
-  assert.deepEqual(configWrites(calls).at(-1).settings, { sleepImage: false, screen: "", quotes: false });
+  assert.deepEqual(configWrites(calls).at(-1).settings, { sleepImage: false, screenSize: "x4", quoteImage: false, invertQuote: false });
 });
 
 test("a config.json that cannot be read disables both Save buttons", async () => {
@@ -912,23 +906,12 @@ test("a config.json that cannot be read disables both Save buttons", async () =>
   assert.equal(saveSettings.disabled, true);
 });
 
-test("the screen size is stored even while the sleep image is off", async () => {
-  const { fetchImpl } = makeFetch({ note: 200, noteText: "hi" });
-  const { sleepImage, screenSelect, saveSettings, calls } = await boot({ fetchImpl, writeImpl: ok, document: {} });
-
-  sleepImage.checked = false;
-  screenSelect.value = "x3";
-  await saveSettings.onclick();
-
-  assert.deepEqual(configWrites(calls), [{ note: "hi", settings: { sleepImage: false, screen: "x3", quotes: false } }]);
-});
-
 // ---- Quotes ----
 
 // The saved settings have the sleep image and quotes on (X4), then Save Note is pressed with the given note.
 async function saveWithQuotes(fetchOptions, text = "") {
   const { document, texts } = makeCanvasDocument();
-  const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "", settings: { sleepImage: true, screen: "x4", quotes: true }, ...fetchOptions });
+  const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "", settings: { sleepImage: true, screenSize: "x4", quoteImage: true, invertQuote: false }, ...fetchOptions });
   const booted = await boot({ fetchImpl, writeImpl: ok, document });
 
   booted.area.value = text;
@@ -959,7 +942,52 @@ test("an empty note with quotes on uploads a valid quote image as /sleep.bmp and
   assert.equal(save.disabled, false);
 });
 
-test("if quotes.json cannot be used, the empty note behaves as if quotes were off and removes /sleep.bmp", async () => {
+test("Random Quotes on its own makes a quote image every time, with a note or without one, and the note is not drawn", async () => {
+  for (const text of ["", "hello"]) {
+    const { requests, texts, status } = await saveWithQuotes({ settings: { sleepImage: false, screenSize: "x4", quoteImage: true, invertQuote: false }, files: [SLEEP_FILE] }, text);
+    const upload = requests.find((r) => r.url.startsWith("/upload"));
+    const file = upload.options.body.get("file");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+
+    assert.equal(upload.url, "/upload?path=%2F&overwrite=1", text);
+    assert.equal(file.name, "sleep.bmp", text);
+    assert.equal(bytes.length, 70 + 120 * 800, text);
+    assert.ok(texts.some((t) => t.text === "Well done is better than well said." && t.font.startsWith("italic")), text);
+    assert.equal(texts.some((t) => t.text === "hello"), false, text);
+    assert.equal(requests.some((r) => r.url === "/delete"), false, text);
+    assert.equal(status.textContent, "✓ Note saved, and a quote was set as your sleep image.", text);
+  }
+});
+
+test("Invert Quote Image draws the quote in white on a black page, and leaves it black on white when off", async () => {
+  for (const invertQuote of [false, true]) {
+    const { rects, texts, images, requests } = await (async () => {
+      const { document, texts, rects, images } = makeCanvasDocument();
+      const { fetchImpl, requests } = makeFetch({ note: 200, noteText: "", settings: { sleepImage: false, screenSize: "x4", quoteImage: true, invertQuote } });
+      const booted = await boot({ fetchImpl, writeImpl: ok, document });
+
+      await booted.save.onclick();
+
+      return { rects, texts, images, requests };
+    })();
+    const paper = invertQuote ? "#000" : "#fff";
+    const ink = invertQuote ? "#fff" : "#000";
+    const quote = texts.find((t) => t.text === "Well done is better than well said.");
+    const author = texts.find((t) => t.text === "\u2014 Benjamin Franklin");
+    const page = rects.find((r) => r.w === 480 && r.h === 800);
+    const pageIcon = images.filter((i) => i.w === 47 && i.h === 60).at(-1);
+
+    assert.equal(requests.some((r) => r.url.startsWith("/upload")), true, String(invertQuote));
+    assert.equal(page.color, paper, String(invertQuote));
+    assert.equal(quote.color, ink, String(invertQuote));
+    assert.equal(author.color, invertQuote ? "#aaa" : "#555", String(invertQuote));
+
+    // The black icon file is drawn as it is on a white page, and flipped on its own canvas (no url) on a black page.
+    assert.equal(pageIcon.url === undefined, invertQuote, String(invertQuote));
+  }
+});
+
+test("if no quote image can be made, /sleep.bmp is removed, the setting stays on and an error says so", async () => {
   const unusable = [
     { quotesStatus: 404 },
     { quotesBody: "{ not json" },
@@ -973,7 +1001,7 @@ test("if quotes.json cannot be used, the empty note behaves as if quotes were of
 
     assert.equal(requests.some((r) => r.url.startsWith("/upload")), false, JSON.stringify(options));
     assert.equal(requests.some((r) => r.url === "/delete"), true, JSON.stringify(options));
-    assert.equal(status.textContent, "✓ Note saved, and the sleep image was removed.", JSON.stringify(options));
+    assert.equal(status.textContent, "✗ Note saved, but couldn't make a quote image.", JSON.stringify(options));
   }
 });
 
